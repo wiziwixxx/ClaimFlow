@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030712" />
+  <script src="theme.js?v=8"></script>
+  <title>پرونده‌ها | ClaimFlow</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="api.js?v=8" defer></script>
+  <script src="common.js?v=8" defer></script>
+  <script src="manager.js?v=8" defer></script>
+  <link rel="stylesheet" href="app.css?v=8" />
+</head>
+
+<body data-role="manager">
+
+  <!-- سربرگ -->
+  <header class="topbar">
+    <a class="topbar-brand" href="manager-home.html">
+      <img src="assets/logo-mark.svg" alt="" />
+      <span>
+        <b class="word">Claim<i>Flow</i></b>
+        <small>سامانه رسیدگی به خسارت بیمه خودرو</small>
+      </span>
+    </a>
+    <div class="topbar-user">
+      <button class="theme-toggle" type="button" aria-label="تغییر تم روشن و تیره" title="تم روشن / تیره"><span class="sun">☀</span><span class="moon">☾</span></button>
+      <span class="user-name" data-user-name>خانم مدیر</span>
+      <span class="role-tag">مدیر</span>
+      <a class="btn ghost small" href="index.html" data-logout>خروج</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <h1 class="page-title" data-hello>سلام</h1>
+    <p class="page-sub">پرونده‌هایی که بیمه‌گذار مدارکشان را فرستاده است. برای بررسی روی «بررسی» بزنید.</p>
+
+    <!-- آمار -->
+    <section class="stats">
+      <div class="stat"><span class="stat-ico wait">⏳</span><div><b id="statWait">…</b><span>منتظر بررسی</span></div></div>
+      <div class="stat"><span class="stat-ico ok">✓</span><div><b id="statDone">…</b><span>بررسی‌شده</span></div></div>
+      <div class="stat"><span class="stat-ico all">📁</span><div><b id="statAll">…</b><span>همه پرونده‌ها</span></div></div>
+    </section>
+
+    <section class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>کد رهگیری</th><th>نام بیمه‌گذار</th><th>موبایل</th><th>تاریخ ارسال</th><th>وضعیت</th><th></th></tr>
+          </thead>
+          <tbody id="caseRows">
+            <tr><td colspan="6" class="empty">در حال بارگذاری...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">ClaimFlow · پروژه درس مهندسی نرم‌افزار · Team ClaimFlow</footer>
+
+</body>
+</html>

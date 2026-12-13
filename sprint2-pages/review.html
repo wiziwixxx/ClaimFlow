@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030712" />
+  <script src="theme.js?v=8"></script>
+  <title>بررسی پرونده | ClaimFlow</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="api.js?v=8" defer></script>
+  <script src="common.js?v=8" defer></script>
+  <script src="review.js?v=8" defer></script>
+  <link rel="stylesheet" href="app.css?v=8" />
+</head>
+
+<body data-role="manager">
+
+  <!-- سربرگ -->
+  <header class="topbar">
+    <a class="topbar-brand" href="manager-home.html">
+      <img src="assets/logo-mark.svg" alt="" />
+      <span>
+        <b class="word">Claim<i>Flow</i></b>
+        <small>سامانه رسیدگی به خسارت بیمه خودرو</small>
+      </span>
+    </a>
+    <div class="topbar-user">
+      <button class="theme-toggle" type="button" aria-label="تغییر تم روشن و تیره" title="تم روشن / تیره"><span class="sun">☀</span><span class="moon">☾</span></button>
+      <span class="user-name" data-user-name>خانم مدیر</span>
+      <span class="role-tag">مدیر</span>
+      <a class="btn ghost small" href="index.html" data-logout>خروج</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <a class="back" href="manager-home.html">→ بازگشت به فهرست پرونده‌ها</a>
+    <h1 class="page-title">بررسی مدارک پرونده</h1>
+    <p class="page-sub">هر مدرک را باز کنید، سپس «تأیید» یا «رد» را بزنید. برای مدرک ردشده دلیل بنویسید تا بیمه‌گذار بداند چه چیزی را اصلاح کند.</p>
+
+    <section class="card">
+      <div class="case-info">
+        <div><span>کد رهگیری</span><b class="ltr" id="tracking">…</b></div>
+        <div><span>بیمه‌گذار</span><b id="owner">…</b></div>
+        <div><span>موبایل</span><b class="ltr" id="mobile">…</b></div>
+        <div><span>تاریخ ارسال</span><b id="sent">…</b></div>
+        <div><span>وضعیت</span><b><span class="badge" id="caseStatus">…</span></b></div>
+      </div>
+    </section>
+
+    <form class="card" id="reviewForm" novalidate>
+      <h2>مدارک</h2>
+      <p class="note done-note" id="reviewDone" hidden>این پرونده مدرکی منتظر بررسی ندارد.</p>
+      <div class="review-list" id="reviewList"></div>
+      <p class="form-error" id="reviewError" role="alert"></p>
+      <div class="actions">
+        <button class="btn" type="submit" id="reviewSubmit" hidden>ثبت نتیجه بررسی</button>
+      </div>
+    </form>
+
+  </main>
+
+  <footer class="footer">ClaimFlow · پروژه درس مهندسی نرم‌افزار · Team ClaimFlow</footer>
+
+</body>
+</html>

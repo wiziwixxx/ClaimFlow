@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030712" />
+  <script src="theme.js?v=8"></script>
+  <title>پیشخوان بیمه‌گذار | ClaimFlow</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="api.js?v=9" defer></script>
+  <script src="common.js?v=9" defer></script>
+  <script src="insured.js?v=8" defer></script>
+  <link rel="stylesheet" href="app.css?v=9" />
+</head>
+
+<body data-role="insured">
+
+  <!-- سربرگ -->
+  <header class="topbar">
+    <a class="topbar-brand" href="insured-home.html">
+      <img src="assets/logo-mark.svg" alt="" />
+      <span>
+        <b class="word">Claim<i>Flow</i></b>
+        <small>سامانه رسیدگی به خسارت بیمه خودرو</small>
+      </span>
+    </a>
+    <div class="topbar-user">
+      <button class="theme-toggle" type="button" aria-label="تغییر تم روشن و تیره" title="تم روشن / تیره"><span class="sun">☀</span><span class="moon">☾</span></button>
+      <span class="user-name" data-user-name></span>
+      <span class="role-tag">بیمه‌گذار</span>
+      <a class="btn ghost small" href="index.html" data-logout>خروج</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <h1 class="page-title" data-hello>سلام</h1>
+    <p class="page-sub" id="pageSub">برای ادامه رسیدگی به پرونده، شش مدرک زیر را بارگذاری کنید.</p>
+
+    <!-- مراحل پرونده -->
+    <section class="card">
+      <ol class="steps">
+        <li class="step-done">اعلام خسارت</li>
+        <li class="step-now">بارگذاری مدارک</li>
+        <li class="">بررسی مدیر</li>
+        <li class="">اعلام نتیجه</li>
+      </ol>
+    </section>
+
+    <!-- خلاصه پرونده -->
+    <section class="card">
+      <h2>پرونده خسارت</h2>
+      <div class="case-info">
+        <div><span>کد رهگیری</span><b class="ltr" id="tracking">…</b></div>
+        <div><span>تاریخ اعلام خسارت</span><b id="created">…</b></div>
+        <div><span>خودرو</span><b id="car">…</b></div>
+        <div><span>وضعیت پرونده</span><b><span class="badge none" id="caseStatus">…</span></b></div>
+      </div>
+    </section>
+
+    <!-- جدول مدارک -->
+    <section class="card">
+      <h2>مدارک پرونده</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ردیف</th><th>مدرک</th><th>وضعیت</th><th>توضیح</th></tr>
+          </thead>
+          <tbody id="docRows">
+            <tr><td colspan="4" class="empty">در حال بارگذاری...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <a class="btn" href="upload.html" id="uploadAction" hidden>بارگذاری مدارک ←</a>
+      </div>
+    </section>
+
+    <!-- راهنمای رنگ وضعیت‌ها -->
+    <p class="note">
+      راهنمای وضعیت‌ها:
+      <span class="badge none">بارگذاری نشده</span>
+      <span class="badge wait">منتظر بررسی</span>
+      <span class="badge ok">تأیید شد</span>
+      <span class="badge no">رد شد</span>
+    </p>
+
+  </main>
+
+  <footer class="footer">ClaimFlow · پروژه درس مهندسی نرم‌افزار · Team ClaimFlow</footer>
+
+</body>
+</html>

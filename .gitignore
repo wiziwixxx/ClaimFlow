@@ -1,0 +1,7 @@
+# فایل‌هایی که در مخزن نمی‌آیند
+.DS_Store
+__pycache__/
+*.pyc
+ClaimFlow-backend/data/
+*.zip
+*.txt

@@ -1,0 +1,754 @@
+#!/usr/bin/env python3
+# =====================================================================
+# فایل app.py — بک‌اند (سرور) سامانه ClaimFlow
+# ---------------------------------------------------------------------
+# بک‌اند چیست؟ برنامه‌ای که روی سرور اجرا می‌شود، اطلاعات را در پایگاه داده
+# نگه می‌دارد و به درخواست‌های صفحه‌های سایت جواب می‌دهد.
+#
+# این فایل فقط از کتابخانه‌های خود پایتون استفاده می‌کند (نصب چیزی لازم نیست).
+# پایگاه داده SQLite است: کل اطلاعات در یک فایل به نام claimflow.db ذخیره می‌شود.
+#
+# کارهایی که این سرور انجام می‌دهد:
+#   ۱) ثبت‌نام و ورود کاربر (بیمه‌گذار یا مدیر) با کد ملی یا شماره موبایل
+#   ۲) دادن پرونده بیمه‌گذار و گرفتن شش مدرک او
+#   ۳) نشان دادن پرونده‌ها به مدیر و ثبت تأیید یا رد هر مدرک
+#
+# فهرست آدرس‌ها (API):
+#   POST /api/register                       ثبت‌نام
+#   POST /api/login                          ورود
+#   POST /api/logout                         خروج
+#   GET  /api/me                             «چه کسی وارد شده؟»
+#   GET  /api/my-case                        پرونده بیمه‌گذار
+#   POST /api/my-case/documents              فرستادن مدارک
+#   GET  /api/files/<شماره>                   دیدن فایل یک مدرک
+#   GET  /api/manager/cases                  فهرست پرونده‌ها برای مدیر
+#   GET  /api/manager/cases/<شماره>           جزئیات یک پرونده
+#   POST /api/manager/cases/<شماره>/review    ثبت نتیجه بررسی مدیر
+#
+# اجرا روی کامپیوتر خودتان:   python3 app.py
+# =====================================================================
+
+import hashlib          # ساختن «هش» (رمزنگاری یک‌طرفه) برای رمز عبور
+import hmac             # مقایسه امن دو رمز
+import json             # تبدیل اطلاعات به JSON و برعکس
+import os               # کار با پوشه‌ها و فایل‌ها
+import re               # الگوها (مثلاً چک شماره موبایل)
+import secrets          # ساختن عددهای تصادفی امن
+import sqlite3          # پایگاه داده
+import threading        # قفل، برای اینکه دو درخواست هم‌زمان اطلاعات را خراب نکنند
+import time             # زمان فعلی
+from email.parser import BytesParser                 # خواندن فایل‌های فرستاده‌شده
+from email.policy import default as email_policy
+from http.cookies import SimpleCookie                # خواندن کوکی
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer   # خود سرور وب
+from urllib.parse import urlparse                    # جدا کردن بخش‌های آدرس
+
+
+# =====================================================================
+# بخش ۱: تنظیمات
+# این مقدارها را می‌شود بدون تغییر کد، با «متغیر محیطی» عوض کرد.
+# =====================================================================
+
+HOST = os.environ.get('CF_HOST', '127.0.0.1')     # سرور روی کدام آدرس گوش بدهد
+PORT = int(os.environ.get('CF_PORT', '8791'))     # و روی کدام پورت
+DATA_FOLDER = os.environ.get('CF_DATA', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data'))
+MANAGER_CODE = os.environ.get('CF_MANAGER_CODE', 'CF-1405')   # کدی که مدیر برای ثبت‌نام لازم دارد
+
+DATABASE_FILE = os.path.join(DATA_FOLDER, 'claimflow.db')     # فایل پایگاه داده
+UPLOAD_FOLDER = os.path.join(DATA_FOLDER, 'uploads')          # پوشه فایل‌های مدارک
+
+MAX_FILE_SIZE = 5 * 1024 * 1024                     # هر فایل حداکثر ۵ مگابایت
+MAX_REQUEST_SIZE = 6 * MAX_FILE_SIZE + 512 * 1024   # کل شش فایل با هم
+MAX_TOTAL_STORAGE = 400 * 1024 * 1024               # روی هم حداکثر ۴۰۰ مگابایت فایل روی سرور
+LOGIN_DAYS = 7                                      # کاربر تا ۷ روز وارد می‌ماند
+
+# شش مدرک هر پرونده: نام انگلیسی (در کد) و نام فارسی (برای نمایش)
+DOCUMENT_TYPES = {
+    'nationalCard': 'کارت ملی',
+    'license': 'گواهینامه رانندگی',
+    'carCard': 'کارت خودرو',
+    'policy': 'بیمه‌نامه',
+    'carFront': 'عکس جلوی خودرو',
+    'damage': 'عکس محل آسیب',
+}
+
+# وضعیت‌های هر مدرک:
+#   none = بارگذاری نشده   wait = منتظر بررسی   ok = تأیید شد   no = رد شد
+
+# فقط سه نوع فایل قبول می‌کنیم. نوع فایل را از چند بایت اول خود فایل تشخیص می‌دهیم،
+# نه از اسمش؛ چون اسم فایل را هر کسی می‌تواند عوض کند.
+#   (شروع فایل، نوع فایل، پسوندی که با آن ذخیره می‌کنیم)
+ALLOWED_FILE_TYPES = [
+    (b'\xff\xd8\xff', 'image/jpeg', '.jpg'),
+    (b'\x89PNG\r\n\x1a\n', 'image/png', '.png'),
+    (b'%PDF-', 'application/pdf', '.pdf'),
+]
+
+# قفل پایگاه داده: هر بار فقط یک درخواست بتواند چیزی بنویسد
+database_lock = threading.Lock()
+
+
+# =====================================================================
+# بخش ۲: پایگاه داده
+# =====================================================================
+
+def open_database():
+    """اتصال به فایل پایگاه داده را باز می‌کند."""
+    connection = sqlite3.connect(DATABASE_FILE, timeout=10)
+    connection.row_factory = sqlite3.Row          # تا بشود ستون‌ها را با نام خواند: row['name']
+    connection.execute('PRAGMA foreign_keys = ON')
+    return connection
+
+
+def create_tables():
+    """
+    اگر جدول‌ها وجود نداشته باشند، آن‌ها را می‌سازد.
+    چهار جدول داریم:
+      users      کاربرها (نام، موبایل، نقش، هش رمز)
+      sessions   نشست‌های ورود (هر بار که کسی وارد می‌شود یک ردیف)
+      cases      پرونده‌ها (هر بیمه‌گذار یک پرونده)
+      documents  مدارک (هر پرونده شش مدرک)
+    """
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    with open_database() as db:
+        db.executescript('''
+        CREATE TABLE IF NOT EXISTS users (
+            id          INTEGER PRIMARY KEY,
+            name        TEXT NOT NULL,
+            national_id TEXT UNIQUE,
+            mobile      TEXT NOT NULL UNIQUE,
+            role        TEXT NOT NULL CHECK (role IN ('insured', 'manager')),
+            pw_hash     TEXT NOT NULL,
+            created_at  INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS sessions (
+            token_hash  TEXT PRIMARY KEY,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            expires_at  INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS cases (
+            id          INTEGER PRIMARY KEY,
+            tracking    TEXT NOT NULL UNIQUE,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            car         TEXT NOT NULL DEFAULT 'پژو ۲۰۶',
+            created_at  INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS documents (
+            id           INTEGER PRIMARY KEY,
+            case_id      INTEGER NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+            type         TEXT NOT NULL,
+            status       TEXT NOT NULL DEFAULT 'none' CHECK (status IN ('none', 'wait', 'ok', 'no')),
+            file_name    TEXT,
+            stored       TEXT,
+            mime         TEXT,
+            size         INTEGER,
+            reason       TEXT,
+            uploaded_at  INTEGER,
+            reviewed_at  INTEGER,
+            reviewed_by  INTEGER REFERENCES users(id),
+            UNIQUE (case_id, type)
+        );
+        ''')
+
+        # پایگاه داده‌ای که قبل از اضافه شدن کد ملی ساخته شده، ستون national_id را ندارد؛
+        # اینجا آن ستون اضافه می‌شود تا اطلاعات قبلی پاک نشود.
+        columns = [row['name'] for row in db.execute('PRAGMA table_info(users)')]
+        if 'national_id' not in columns:
+            db.execute('ALTER TABLE users ADD COLUMN national_id TEXT')
+        db.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_national_id ON users(national_id)')
+
+        # دو حساب نمونه برای نمایش در جلسه (اگر قبلاً ساخته نشده باشند)
+        if find_user_by_mobile(db, '09120000001') is None:
+            create_user(db, 'آقای نمونه', '1234567890', '09120000001', 'insured', '123456')
+        if find_user_by_mobile(db, '09120000002') is None:
+            create_user(db, 'خانم مدیر', '0987654321', '09120000002', 'manager', '123456')
+
+        # اگر حساب‌های نمونه قبلاً بدون کد ملی ساخته شده‌اند، کد ملی‌شان گذاشته شود
+        db.execute("UPDATE users SET national_id = '1234567890' WHERE mobile = '09120000001' AND national_id IS NULL")
+        db.execute("UPDATE users SET national_id = '0987654321' WHERE mobile = '09120000002' AND national_id IS NULL")
+
+
+def find_user_by_mobile(db, mobile):
+    """کاربری با این شماره را پیدا می‌کند؛ اگر نبود None برمی‌گرداند."""
+    return db.execute('SELECT * FROM users WHERE mobile = ?', (mobile,)).fetchone()
+
+
+def find_user_by_national_id(db, national_id):
+    """کاربری با این کد ملی را پیدا می‌کند؛ اگر نبود None برمی‌گرداند."""
+    return db.execute('SELECT * FROM users WHERE national_id = ?', (national_id,)).fetchone()
+
+
+def make_password_hash(password):
+    """
+    رمز را هیچ‌وقت خودش ذخیره نمی‌کنیم. به جایش «هش» آن را ذخیره می‌کنیم:
+    یک رشته که از رمز ساخته می‌شود ولی نمی‌شود از آن به رمز رسید.
+    salt یک عدد تصادفی است تا هش دو رمز یکسان هم با هم فرق کند.
+    """
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 200_000)
+    return salt.hex() + '$' + digest.hex()
+
+
+def is_password_correct(password, saved_hash):
+    """رمز واردشده را با همان salt دوباره هش می‌کند و با هش ذخیره‌شده مقایسه می‌کند."""
+    salt_hex, digest_hex = saved_hash.split('$')
+    digest = hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(salt_hex), 200_000)
+    return hmac.compare_digest(digest.hex(), digest_hex)
+
+
+def create_user(db, name, national_id, mobile, role, password):
+    """
+    کاربر جدید می‌سازد. اگر بیمه‌گذار باشد، برایش یک پرونده با شش مدرک خالی هم می‌سازد.
+    شماره (id) کاربر جدید را برمی‌گرداند.
+    """
+    now = int(time.time())
+    cursor = db.execute(
+        'INSERT INTO users (name, national_id, mobile, role, pw_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        (name, national_id, mobile, role, make_password_hash(password), now))
+    user_id = cursor.lastrowid
+
+    if role == 'insured':
+        # اول پرونده را با یک کد موقت می‌سازیم تا شماره‌اش معلوم شود
+        cursor = db.execute('INSERT INTO cases (tracking, user_id, created_at) VALUES (?, ?, ?)',
+                            ('temp-' + secrets.token_hex(4), user_id, now))
+        case_id = cursor.lastrowid
+
+        # کد رهگیری واقعی از روی شماره پرونده: 1405-00007
+        tracking_code = '1405-' + str(case_id).zfill(5)
+        db.execute('UPDATE cases SET tracking = ? WHERE id = ?', (tracking_code, case_id))
+
+        # شش مدرک خالی
+        for document_type in DOCUMENT_TYPES:
+            db.execute('INSERT INTO documents (case_id, type) VALUES (?, ?)', (case_id, document_type))
+
+    return user_id
+
+
+def get_case_status(documents):
+    """
+    وضعیت کلی پرونده را از وضعیت مدارکش حساب می‌کند.
+    خروجی: (کد وضعیت، متن فارسی)
+    """
+    statuses = [doc['status'] for doc in documents]
+
+    if 'no' in statuses:
+        return 'no', 'نیاز به اصلاح مدارک'       # حداقل یک مدرک رد شده
+    if 'none' in statuses:
+        return 'none', 'منتظر بارگذاری مدارک'    # هنوز همه فرستاده نشده
+    if 'wait' in statuses:
+        return 'wait', 'منتظر بررسی مدیر'        # فرستاده شده، مدیر هنوز بررسی نکرده
+    return 'ok', 'تأیید شد'                      # همه تأیید شده‌اند
+
+
+def document_to_dict(doc):
+    """یک ردیف مدرک از پایگاه داده را به شکلی که برای سایت فرستاده می‌شود درمی‌آورد."""
+    file_address = None
+    if doc['stored']:
+        file_address = '/api/files/' + str(doc['id'])
+    return {
+        'id': doc['id'],
+        'type': doc['type'],
+        'title': DOCUMENT_TYPES.get(doc['type'], doc['type']),
+        'status': doc['status'],
+        'fileName': doc['file_name'],
+        'mime': doc['mime'],
+        'reason': doc['reason'],
+        'uploadedAt': doc['uploaded_at'],
+        'reviewedAt': doc['reviewed_at'],
+        'url': file_address,
+    }
+
+
+def case_to_dict(db, case_row, include_owner=False):
+    """یک پرونده و همه مدارکش را به شکل قابل فرستادن درمی‌آورد."""
+    documents = db.execute('SELECT * FROM documents WHERE case_id = ? ORDER BY id',
+                           (case_row['id'],)).fetchall()
+    status_code, status_text = get_case_status(documents)
+
+    # آخرین زمانی که فایلی فرستاده شده
+    upload_times = [doc['uploaded_at'] for doc in documents if doc['uploaded_at']]
+    last_upload = max(upload_times) if upload_times else None
+
+    result = {
+        'id': case_row['id'],
+        'tracking': case_row['tracking'],
+        'car': case_row['car'],
+        'createdAt': case_row['created_at'],
+        'lastUpload': last_upload,
+        'status': status_code,
+        'statusLabel': status_text,
+        'documents': [document_to_dict(doc) for doc in documents],
+    }
+
+    # مدیر باید بداند پرونده مال کیست
+    if include_owner:
+        owner = db.execute('SELECT name, mobile FROM users WHERE id = ?', (case_row['user_id'],)).fetchone()
+        result['owner'] = {'name': owner['name'], 'mobile': owner['mobile']}
+
+    return result
+
+
+def used_storage():
+    """جمع حجم همه فایل‌های ذخیره‌شده (به بایت)."""
+    total = 0
+    for file_name in os.listdir(UPLOAD_FOLDER):
+        total += os.path.getsize(os.path.join(UPLOAD_FOLDER, file_name))
+    return total
+
+
+def hash_token(token):
+    """کلید نشست را هم مثل رمز، هش‌شده ذخیره می‌کنیم."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+# =====================================================================
+# بخش ۳: خطا
+# هر جا مشکلی پیش بیاید (مثلاً رمز غلط) یک UserError می‌سازیم.
+# کد وضعیت HTTP و پیام فارسی را با خودش دارد و همان برای سایت فرستاده می‌شود.
+#   400 = درخواست اشتباه   401 = وارد نشده   403 = اجازه ندارد   404 = پیدا نشد
+# =====================================================================
+
+class UserError(Exception):
+    def __init__(self, status_code, message):
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
+
+
+# =====================================================================
+# بخش ۴: سرور وب
+# هر درخواستی که از مرورگر می‌رسد، یک نمونه از کلاس RequestHandler جوابش را می‌دهد.
+# =====================================================================
+
+class RequestHandler(BaseHTTPRequestHandler):
+
+    # ---------------- ابزارهای کمکی ----------------
+
+    def log_message(self, text_format, *args):
+        """ثبت هر درخواست در لاگ (بدون آدرس IP کاربر)."""
+        print(time.strftime('%Y-%m-%d %H:%M:%S'), text_format % args, flush=True)
+
+    def send_json(self, status_code, data, cookie=None):
+        """جواب را به شکل JSON برای مرورگر می‌فرستد. اگر cookie داده شود، آن را هم می‌فرستد."""
+        body = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(status_code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        if cookie:
+            self.send_header('Set-Cookie', cookie)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def read_body(self, max_size):
+        """بدنه درخواست (اطلاعاتی که مرورگر فرستاده) را می‌خواند."""
+        size = int(self.headers.get('Content-Length') or 0)
+        if size > max_size:
+            raise UserError(413, 'حجم فایل‌ها بیشتر از حد مجاز است (هر فایل حداکثر ۵ مگابایت).')
+        if size == 0:
+            return b''
+        return self.rfile.read(size)
+
+    def read_json(self):
+        """بدنه درخواست را از JSON به دیکشنری پایتون تبدیل می‌کند."""
+        body = self.read_body(64 * 1024)
+        if not body:
+            return {}
+        try:
+            return json.loads(body)
+        except json.JSONDecodeError:
+            raise UserError(400, 'درخواست نامعتبر است.')
+
+    def check_request_comes_from_our_site(self):
+        """
+        امنیت (CSRF): درخواست‌هایی که چیزی را تغییر می‌دهند فقط از خود سایت ما پذیرفته می‌شوند،
+        تا سایت دیگری نتواند به جای کاربر کاری انجام دهد.
+        """
+        origin = self.headers.get('Origin')
+        host = self.headers.get('Host')
+        if origin and urlparse(origin).netloc != host:
+            raise UserError(403, 'درخواست از منبع نامعتبر.')
+
+    def make_login_cookie(self, token, seconds):
+        """
+        کوکی ورود: یک رشته تصادفی که مرورگر نگه می‌دارد و با هر درخواست برمی‌گرداند.
+        HttpOnly یعنی جاوااسکریپت صفحه نمی‌تواند آن را بخواند (امن‌تر).
+        Secure یعنی فقط روی https فرستاده شود.
+        """
+        cookie = 'cf_session=' + token + '; Path=/; Max-Age=' + str(seconds) + '; HttpOnly; SameSite=Lax'
+        if self.headers.get('X-Forwarded-Proto') == 'https':
+            cookie += '; Secure'
+        return cookie
+
+    def start_login(self, db, user_id):
+        """یک نشست ورود تازه می‌سازد و کوکی آن را برمی‌گرداند."""
+        token = secrets.token_urlsafe(32)
+        expires = int(time.time()) + LOGIN_DAYS * 24 * 3600
+        db.execute('DELETE FROM sessions WHERE expires_at < ?', (int(time.time()),))   # پاک کردن نشست‌های کهنه
+        db.execute('INSERT INTO sessions VALUES (?, ?, ?)', (hash_token(token), user_id, expires))
+        return self.make_login_cookie(token, LOGIN_DAYS * 24 * 3600)
+
+    def get_logged_in_user(self, db, required_role=None):
+        """
+        از روی کوکی می‌فهمد چه کسی وارد شده. اگر کسی وارد نشده باشد خطای 401 می‌دهد.
+        اگر required_role داده شود و نقش کاربر فرق کند، خطای 403 می‌دهد.
+        """
+        cookies = SimpleCookie(self.headers.get('Cookie') or '')
+        if 'cf_session' not in cookies:
+            raise UserError(401, 'لطفاً دوباره وارد شوید.')
+        token = cookies['cf_session'].value
+
+        user = db.execute(
+            'SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id '
+            'WHERE sessions.token_hash = ? AND sessions.expires_at > ?',
+            (hash_token(token), int(time.time()))).fetchone()
+
+        if user is None:
+            raise UserError(401, 'نشست شما تمام شده است. لطفاً دوباره وارد شوید.')
+        if required_role and user['role'] != required_role:
+            raise UserError(403, 'به این بخش دسترسی ندارید.')
+        return user
+
+    def user_to_dict(self, user):
+        """اطلاعات کاربر برای فرستادن به سایت (بدون هش رمز!)."""
+        return {'id': user['id'], 'name': user['name'], 'nationalId': user['national_id'],
+                'mobile': user['mobile'], 'role': user['role']}
+
+    # ---------------- مسیریابی: هر آدرس به کدام تابع برود ----------------
+
+    def do_GET(self):
+        self.handle_request('GET')
+
+    def do_POST(self):
+        self.handle_request('POST')
+
+    def handle_request(self, method):
+        path = urlparse(self.path).path.rstrip('/')   # آدرس بدون ?... و بدون / آخر
+        parts = path.split('/')                       # مثلاً ['', 'api', 'manager', 'cases', '2', 'review']
+
+        try:
+            if method == 'POST':
+                self.check_request_comes_from_our_site()
+
+            if method == 'POST' and path == '/api/register':
+                self.register()
+            elif method == 'POST' and path == '/api/login':
+                self.login()
+            elif method == 'POST' and path == '/api/logout':
+                self.logout()
+            elif method == 'GET' and path == '/api/me':
+                self.who_am_i()
+            elif method == 'GET' and path == '/api/my-case':
+                self.my_case()
+            elif method == 'POST' and path == '/api/my-case/documents':
+                self.upload_documents()
+            elif method == 'GET' and path == '/api/manager/cases':
+                self.manager_case_list()
+            # آدرس‌هایی که شماره دارند: /api/files/5 و /api/manager/cases/2 و .../2/review
+            elif method == 'GET' and len(parts) == 4 and parts[2] == 'files' and parts[3].isdigit():
+                self.send_file(int(parts[3]))
+            elif method == 'GET' and len(parts) == 5 and parts[2:4] == ['manager', 'cases'] and parts[4].isdigit():
+                self.manager_case_detail(int(parts[4]))
+            elif (method == 'POST' and len(parts) == 6 and parts[2:4] == ['manager', 'cases']
+                  and parts[4].isdigit() and parts[5] == 'review'):
+                self.save_review(int(parts[4]))
+            else:
+                raise UserError(404, 'پیدا نشد.')
+
+        except UserError as error:
+            # خطاهایی که خودمان پیش‌بینی کرده‌ایم: پیامشان برای کاربر فرستاده می‌شود
+            self.send_json(error.status_code, {'ok': False, 'error': error.message})
+        except Exception as error:
+            # خطای پیش‌بینی‌نشده: جزئیات فقط در لاگ سرور، به کاربر یک پیام کلی
+            print('ERROR', repr(error), flush=True)
+            self.send_json(500, {'ok': False, 'error': 'خطای سرور. دوباره امتحان کنید.'})
+
+    # ---------------- ثبت‌نام، ورود، خروج ----------------
+
+    def register(self):
+        data = self.read_json()
+        name = str(data.get('name', '')).strip()
+        national_id = str(data.get('nationalId', '')).strip()
+        mobile = str(data.get('mobile', '')).strip()
+        password = str(data.get('password', ''))
+        role = data.get('role')
+        manager_code = str(data.get('managerCode', '')).strip()
+
+        # چک اطلاعات (سایت هم چک می‌کند، ولی سرور نباید به سایت اعتماد کند)
+        if len(name) < 3 or len(name) > 60:
+            raise UserError(400, 'نام و نام خانوادگی را کامل وارد کنید.')
+        if not re.fullmatch(r'\d{10}', national_id):
+            raise UserError(400, 'کد ملی باید ۱۰ رقم باشد.')
+        if not re.fullmatch(r'09\d{9}', mobile):
+            raise UserError(400, 'شماره موبایل باید ۱۱ رقم باشد و با 09 شروع شود.')
+        if len(password) < 6 or len(password) > 100:
+            raise UserError(400, 'رمز عبور باید حداقل ۶ حرف باشد.')
+        if role not in ('insured', 'manager'):
+            raise UserError(400, 'نقش را انتخاب کنید.')
+        if role == 'manager' and not hmac.compare_digest(manager_code, MANAGER_CODE):
+            raise UserError(403, 'کد مدیر درست نیست. این کد را از مسئول سامانه بگیرید.')
+
+        with database_lock, open_database() as db:
+            if find_user_by_national_id(db, national_id) is not None:
+                raise UserError(409, 'با این کد ملی قبلاً ثبت‌نام شده است. از صفحه ورود وارد شوید.')
+            if find_user_by_mobile(db, mobile) is not None:
+                raise UserError(409, 'با این شماره قبلاً ثبت‌نام شده است. از صفحه ورود وارد شوید.')
+            user_id = create_user(db, name, national_id, mobile, role, password)
+            user = db.execute('SELECT * FROM users WHERE id = ?', (user_id,)).fetchone()
+            cookie = self.start_login(db, user_id)   # بعد از ثبت‌نام، کاربر خودکار وارد می‌شود
+
+        self.send_json(200, {'ok': True, 'user': self.user_to_dict(user)}, cookie)
+
+    def login(self):
+        data = self.read_json()
+        # کاربر می‌تواند کد ملی (۱۰ رقم) یا شماره موبایل (۱۱ رقم، شروع با 09) بزند
+        username = str(data.get('username', '')).strip()
+        password = str(data.get('password', ''))
+        role = data.get('role')
+
+        with database_lock, open_database() as db:
+            if re.fullmatch(r'\d{10}', username):
+                user = find_user_by_national_id(db, username)
+            elif re.fullmatch(r'09\d{9}', username):
+                user = find_user_by_mobile(db, username)
+            else:
+                raise UserError(400, 'کد ملی (۱۰ رقم) یا شماره موبایل (۱۱ رقم) را درست وارد کنید.')
+
+            if user is None:
+                raise UserError(404, 'با این کد ملی یا شماره هنوز ثبت‌نام نشده است. از لینک «ثبت‌نام» حساب بسازید.')
+            if not is_password_correct(password, user['pw_hash']):
+                time.sleep(0.5)   # کمی مکث تا امتحان کردن رمزهای زیاد کند شود
+                raise UserError(401, 'رمز عبور درست نیست.')
+            if role and user['role'] != role:
+                role_fa = 'مدیر' if user['role'] == 'manager' else 'بیمه‌گذار'
+                raise UserError(400, 'این شماره به‌عنوان «' + role_fa + '» ثبت‌نام کرده است. نقش درست را انتخاب کنید.')
+            cookie = self.start_login(db, user['id'])
+
+        self.send_json(200, {'ok': True, 'user': self.user_to_dict(user)}, cookie)
+
+    def logout(self):
+        cookies = SimpleCookie(self.headers.get('Cookie') or '')
+        if 'cf_session' in cookies:
+            with database_lock, open_database() as db:
+                db.execute('DELETE FROM sessions WHERE token_hash = ?', (hash_token(cookies['cf_session'].value),))
+        # کوکی با عمر صفر = پاک شدن کوکی در مرورگر
+        self.send_json(200, {'ok': True}, self.make_login_cookie('', 0))
+
+    def who_am_i(self):
+        with open_database() as db:
+            user = self.get_logged_in_user(db)
+        self.send_json(200, {'ok': True, 'user': self.user_to_dict(user)})
+
+    # ---------------- بیمه‌گذار ----------------
+
+    def my_case(self):
+        with open_database() as db:
+            user = self.get_logged_in_user(db, 'insured')
+            case_row = db.execute('SELECT * FROM cases WHERE user_id = ?', (user['id'],)).fetchone()
+            self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row)})
+
+    def read_uploaded_files(self):
+        """
+        فایل‌هایی که مرورگر فرستاده را می‌خواند و چک می‌کند.
+        خروجی: دیکشنری {نوع مدرک: (نام فایل، محتوا، نوع فایل، پسوند)}
+        """
+        content_type = self.headers.get('Content-Type', '')
+        if not content_type.startswith('multipart/form-data'):
+            raise UserError(400, 'فرم بارگذاری نامعتبر است.')
+
+        body = self.read_body(MAX_REQUEST_SIZE)
+        # فرمت multipart مثل ایمیل است؛ با کتابخانه email خوانده می‌شود
+        message = BytesParser(policy=email_policy).parsebytes(
+            b'Content-Type: ' + content_type.encode() + b'\r\nMIME-Version: 1.0\r\n\r\n' + body)
+
+        files = {}
+        for part in message.iter_parts():
+            field_name = part.get_param('name', header='content-disposition')   # مثلاً nationalCard
+            file_name = part.get_filename()
+            if field_name not in DOCUMENT_TYPES or not file_name:
+                continue
+
+            content = part.get_payload(decode=True) or b''
+            if not content:
+                continue
+            title = DOCUMENT_TYPES[field_name]
+
+            if len(content) > MAX_FILE_SIZE:
+                raise UserError(413, 'فایل «' + title + '» بیشتر از ۵ مگابایت است.')
+
+            # تشخیص نوع فایل از روی شروع آن
+            found_type = None
+            for start_bytes, mime, extension in ALLOWED_FILE_TYPES:
+                if content.startswith(start_bytes):
+                    found_type = (mime, extension)
+            if found_type is None:
+                raise UserError(400, 'فایل «' + title + '» باید عکس JPG یا PNG یا فایل PDF باشد.')
+
+            safe_name = os.path.basename(file_name)[:120]   # فقط اسم فایل، بدون مسیر
+            files[field_name] = (safe_name, content, found_type[0], found_type[1])
+
+        if not files:
+            raise UserError(400, 'هیچ فایلی انتخاب نشده است.')
+        return files
+
+    def upload_documents(self):
+        """
+        مدارک فرستاده‌شده را ذخیره می‌کند. فقط مدارکی که «بارگذاری نشده» یا «رد شده» هستند
+        قبول می‌شوند، و همه آن‌ها باید با هم فرستاده شوند.
+        """
+        with open_database() as db:
+            user = self.get_logged_in_user(db, 'insured')
+
+        files = self.read_uploaded_files()
+
+        total_new_size = sum(len(item[1]) for item in files.values())
+        if used_storage() + total_new_size > MAX_TOTAL_STORAGE:
+            raise UserError(507, 'فضای ذخیره سرور پر است. به مسئول سامانه خبر دهید.')
+
+        with database_lock, open_database() as db:
+            case_row = db.execute('SELECT * FROM cases WHERE user_id = ?', (user['id'],)).fetchone()
+            documents = db.execute('SELECT * FROM documents WHERE case_id = ?', (case_row['id'],)).fetchall()
+
+            # مدارکی که الان باید فرستاده شوند
+            needed = [doc for doc in documents if doc['status'] in ('none', 'no')]
+
+            # همه آن‌ها فرستاده شده‌اند؟
+            missing_titles = [DOCUMENT_TYPES[doc['type']] for doc in needed if doc['type'] not in files]
+            if missing_titles:
+                raise UserError(400, 'این مدارک هنوز انتخاب نشده‌اند: ' + '، '.join(missing_titles))
+
+            now = int(time.time())
+            for doc in needed:
+                file_name, content, mime, extension = files[doc['type']]
+
+                # ذخیره فایل با یک نام تصادفی (نه نامی که کاربر داده)
+                stored_name = str(case_row['id']) + '-' + doc['type'] + '-' + secrets.token_hex(8) + extension
+                with open(os.path.join(UPLOAD_FOLDER, stored_name), 'wb') as output:
+                    output.write(content)
+
+                # وضعیت مدرک می‌شود «منتظر بررسی»
+                db.execute(
+                    "UPDATE documents SET status = 'wait', file_name = ?, stored = ?, mime = ?, size = ?, "
+                    "reason = NULL, uploaded_at = ?, reviewed_at = NULL, reviewed_by = NULL WHERE id = ?",
+                    (file_name, stored_name, mime, len(content), now, doc['id']))
+
+                # اگر قبلاً فایلی داشت (مدرک ردشده)، فایل قدیمی پاک شود
+                if doc['stored']:
+                    old_file = os.path.join(UPLOAD_FOLDER, doc['stored'])
+                    if os.path.exists(old_file):
+                        os.remove(old_file)
+
+            self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row)})
+
+    def send_file(self, document_id):
+        """فایل یک مدرک را نشان می‌دهد؛ فقط به صاحب پرونده یا مدیر."""
+        with open_database() as db:
+            user = self.get_logged_in_user(db)
+            doc = db.execute(
+                'SELECT documents.*, cases.user_id FROM documents JOIN cases ON cases.id = documents.case_id '
+                'WHERE documents.id = ?', (document_id,)).fetchone()
+
+        if doc is None or not doc['stored']:
+            raise UserError(404, 'فایل پیدا نشد.')
+        if user['role'] != 'manager' and doc['user_id'] != user['id']:
+            raise UserError(403, 'به این فایل دسترسی ندارید.')
+
+        with open(os.path.join(UPLOAD_FOLDER, doc['stored']), 'rb') as input_file:
+            content = input_file.read()
+
+        self.send_response(200)
+        self.send_header('Content-Type', doc['mime'])
+        self.send_header('Content-Length', str(len(content)))
+        self.send_header('Content-Disposition', 'inline')        # در مرورگر باز شود، دانلود نشود
+        self.send_header('X-Content-Type-Options', 'nosniff')    # مرورگر نوع فایل را حدس نزند
+        self.send_header('Cache-Control', 'private, max-age=300')
+        self.end_headers()
+        self.wfile.write(content)
+
+    # ---------------- مدیر ----------------
+
+    def manager_case_list(self):
+        """فهرست پرونده‌هایی که حداقل یک بار مدرک فرستاده‌اند، جدیدترین اول."""
+        with open_database() as db:
+            self.get_logged_in_user(db, 'manager')
+            all_cases = db.execute('SELECT * FROM cases').fetchall()
+            case_list = [case_to_dict(db, row, include_owner=True) for row in all_cases]
+
+        sent_cases = [item for item in case_list if item['lastUpload']]
+        sent_cases.sort(key=lambda item: item['lastUpload'], reverse=True)
+
+        stats = {'wait': 0, 'done': 0, 'all': len(sent_cases)}
+        for item in sent_cases:
+            if item['status'] == 'wait':
+                stats['wait'] += 1
+            elif item['status'] in ('ok', 'no'):
+                stats['done'] += 1
+            del item['documents']   # در فهرست، جزئیات مدارک لازم نیست
+
+        self.send_json(200, {'ok': True, 'stats': stats, 'cases': sent_cases})
+
+    def manager_case_detail(self, case_id):
+        with open_database() as db:
+            self.get_logged_in_user(db, 'manager')
+            case_row = db.execute('SELECT * FROM cases WHERE id = ?', (case_id,)).fetchone()
+            if case_row is None:
+                raise UserError(404, 'پرونده پیدا نشد.')
+            self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row, include_owner=True)})
+
+    def save_review(self, case_id):
+        """
+        نتیجه بررسی مدیر را ثبت می‌کند.
+        مرورگر این را می‌فرستد: {"decisions": {"شماره مدرک": {"status": "ok" یا "no", "reason": "..."}}}
+        برای همه مدارک «منتظر بررسی» باید تصمیم آمده باشد، و هر رد باید دلیل داشته باشد.
+        """
+        data = self.read_json()
+        decisions = data.get('decisions')
+        if not isinstance(decisions, dict) or not decisions:
+            raise UserError(400, 'برای هر مدرک «تأیید» یا «رد» را انتخاب کنید.')
+
+        with database_lock, open_database() as db:
+            manager = self.get_logged_in_user(db, 'manager')
+            waiting_documents = db.execute(
+                "SELECT * FROM documents WHERE case_id = ? AND status = 'wait'", (case_id,)).fetchall()
+            if not waiting_documents:
+                raise UserError(400, 'این پرونده مدرکی منتظر بررسی ندارد.')
+
+            # اول همه را چک می‌کنیم، بعد ذخیره؛ تا اگر یکی اشکال داشت، هیچ‌کدام نصفه ذخیره نشود
+            checked = []
+            for doc in waiting_documents:
+                decision = decisions.get(str(doc['id'])) or {}
+                status = decision.get('status')
+                reason = str(decision.get('reason') or '').strip()[:300]
+                title = DOCUMENT_TYPES[doc['type']]
+
+                if status not in ('ok', 'no'):
+                    raise UserError(400, 'برای «' + title + '» تأیید یا رد را انتخاب کنید.')
+                if status == 'no' and len(reason) < 3:
+                    raise UserError(400, 'دلیل رد «' + title + '» را بنویسید.')
+                if status == 'ok':
+                    reason = None
+                checked.append((status, reason, doc['id']))
+
+            now = int(time.time())
+            for status, reason, document_id in checked:
+                db.execute('UPDATE documents SET status = ?, reason = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?',
+                           (status, reason, now, manager['id'], document_id))
+
+            case_row = db.execute('SELECT * FROM cases WHERE id = ?', (case_id,)).fetchone()
+            self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row, include_owner=True)})
+
+
+# =====================================================================
+# بخش ۵: شروع برنامه
+# =====================================================================
+
+def main():
+    create_tables()
+    server = ThreadingHTTPServer((HOST, PORT), RequestHandler)   # چند درخواست هم‌زمان
+    server.daemon_threads = True
+    print('ClaimFlow API on http://' + HOST + ':' + str(PORT) + '  data=' + DATA_FOLDER, flush=True)
+    server.serve_forever()
+
+
+if __name__ == '__main__':
+    main()

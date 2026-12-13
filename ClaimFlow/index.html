@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030712" />
+  <script src="theme.js?v=8"></script>
+  <meta name="description" content="ورود به سامانه ClaimFlow برای بارگذاری و بررسی مدارک خسارت بیمه خودرو" />
+  <title>ورود | ClaimFlow</title>
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=8" />
+  <script src="api.js?v=9" defer></script>
+  <script src="login.js?v=9" defer></script>
+</head>
+
+<body>
+
+  <!-- دکمه تم روشن و تیره -->
+  <button class="theme-toggle" type="button" aria-label="تغییر تم روشن و تیره" title="تم روشن / تیره"><span class="sun">☀</span><span class="moon">☾</span></button>
+
+  <main class="page-shell">
+
+    <!-- بخش فرم ورود -->
+
+    <section class="login-side" aria-labelledby="login-title">
+
+      <a class="brand" href="index.html" aria-label="ClaimFlow - سامانه رسیدگی به خسارت بیمه خودرو">
+        <span class="brand-row">
+          <img class="brand-mark-img" src="assets/logo-mark.svg" alt="" />
+          <span class="brand-word">Claim<b>Flow</b></span>
+        </span>
+        <span class="brand-caption">سامانه رسیدگی به خسارت بیمه خودرو</span>
+      </a>
+
+      <div class="eyebrow">ورود به حساب کاربری</div>
+
+      <h1 id="login-title">خوش آمدید!</h1>
+
+      <p class="intro">
+        برای بارگذاری مدارک پرونده یا بررسی مدارک،
+        نقش خود را انتخاب کنید و وارد حساب کاربری شوید.
+      </p>
+
+      <form id="loginForm" novalidate>
+
+        <!-- انتخاب نقش: بیمه‌گذار یا مدیر -->
+
+        <fieldset class="role-switch">
+          <legend>ورود به‌عنوان</legend>
+
+          <label class="role-option">
+            <input type="radio" name="role" value="insured" checked />
+            <span>بیمه‌گذار</span>
+          </label>
+
+          <label class="role-option">
+            <input type="radio" name="role" value="manager" />
+            <span>مدیر</span>
+          </label>
+        </fieldset>
+
+        <!-- کد ملی یا شماره موبایل -->
+
+        <div class="field">
+
+          <div class="field-head">
+            <label for="username">کد ملی یا شماره موبایل</label>
+          </div>
+
+          <div class="input-wrap">
+
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="6.5" y="2.5" width="11" height="19" rx="2.2"
+                stroke="currentColor" stroke-width="1.6"/>
+              <path d="M10 5.5h4M11 18.2h2"
+                stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+
+            <input
+              id="username"
+              name="username"
+              type="tel"
+              inputmode="numeric"
+              autocomplete="username"
+              maxlength="11"
+              placeholder="کد ملی ۱۰ رقمی یا موبایل ۱۱ رقمی"
+              class="ltr-input"
+              aria-describedby="formMessage"
+              required
+            />
+
+          </div>
+        </div>
+
+        <!-- رمز عبور -->
+
+        <div class="field">
+
+          <div class="field-head">
+            <label for="password">رمز عبور</label>
+          </div>
+
+          <div class="input-wrap">
+
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="4.5" y="10" width="15" height="11" rx="2"
+                stroke="currentColor" stroke-width="1.6"/>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"
+                stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="رمز عبور خود را وارد کنید"
+              required
+            />
+
+            <button
+              class="toggle-password"
+              id="togglePassword"
+              type="button"
+              aria-label="نمایش رمز عبور"
+              title="نمایش یا مخفی کردن رمز"
+            >
+
+              <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"
+                  stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="12" cy="12" r="2.6"
+                  stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+
+            </button>
+          </div>
+        </div>
+
+        <!-- مرا به خاطر بسپار و فراموشی رمز -->
+
+        <div class="form-options">
+
+          <label class="remember">
+            <input type="checkbox" id="remember" name="remember" />
+            مرا به خاطر بسپار
+          </label>
+
+          <a class="text-link" href="#forgot" id="forgotLink">
+            رمز عبور را فراموش کرده‌اید؟
+          </a>
+
+        </div>
+
+        <!-- دکمه ورود -->
+
+        <button class="submit-btn" type="submit" id="submitButton">
+
+          ورود
+
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M19 12H5m0 0 6-6m-6 6 6 6"
+              stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+
+        </button>
+
+        <div
+          class="form-message"
+          id="formMessage"
+          role="status"
+          aria-live="polite">
+        </div>
+
+      </form>
+
+      <!-- ثبت‌نام -->
+
+      <p class="register-line">
+        حساب کاربری ندارید؟
+        <a href="register.html" id="registerLink">
+          ثبت‌ نام
+        </a>
+      </p>
+
+      <!-- حساب‌های نمونه برای نمایش -->
+      <div class="demo-box">
+        <b>حساب‌های نمونه برای امتحان:</b>
+        <span>بیمه‌گذار: کد ملی <code>1234567890</code> یا موبایل <code>09120000001</code> · رمز <code>123456</code></span>
+        <span>مدیر: کد ملی <code>0987654321</code> یا موبایل <code>09120000002</code> · رمز <code>123456</code></span>
+      </div>
+
+      <!-- یادداشت امنیت -->
+
+      <div class="secure-note">
+
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.8 19 5.5v5.7c0 4.7-2.9 8.2-7 10-4.1-1.8-7-5.3-7-10V5.5l7-2.7Z"
+            stroke="currentColor" stroke-width="1.6"/>
+          <path d="m9 12 2 2 4-4"
+            stroke="currentColor" stroke-width="1.6"
+            stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        اطلاعات شما محرمانه می‌ماند و فقط برای رسیدگی به پرونده خسارت استفاده می‌شود.
+
+      </div>
+
+    </section>
+
+    <!-- بخش معرفی سامانه -->
+
+    <aside class="visual-side" aria-label="معرفی خدمات سامانه">
+
+      <div class="visual-content">
+
+        <span class="visual-tag">
+          <i class="tag-dot"></i>
+          بدون مراجعه حضوری، از هر جا
+        </span>
+
+        <h2>
+          مدارک خسارت را آنلاین بفرستید،
+          <br />
+          نتیجه را همین‌جا ببینید
+        </h2>
+
+        <p class="visual-description">
+          بیمه‌گذار مدارک پرونده را بارگذاری می‌کند و مدیر آن‌ها را بررسی
+          و تأیید یا با ذکر دلیل رد می‌کند.
+        </p>
+
+        <!-- تصویر خودرو -->
+
+        <div class="car-art" aria-hidden="true">
+
+          <div class="glow"></div>
+
+          <svg viewBox="0 0 470 210" fill="none">
+
+            <path d="M61 133 83 105c8-11 20-18 34-21l67-14 42-39c9-8 20-12 32-12h57c14 0 27 6 36 17l40 48 26 10c13 5 22 17 22 31v27H55v-10c0-4 2-7 6-9Z"
+              fill="#d9edf4"/>
+
+            <path d="m191 77 43-39c7-6 15-9 24-9h53c10 0 19 4 25 12l34 42-179-6Z"
+              fill="#6b9db7"/>
+
+            <path d="m245 38-41 38 86 3V29h-18c-10 0-19 3-27 9Z"
+              fill="#244f6c"/>
+
+            <path d="M300 29v50l71 3-34-41c-7-8-17-12-27-12h-10Z"
+              fill="#244f6c"/>
+
+            <path d="m83 105 107-20 177 7 28 11"
+              stroke="#9cc3d2" stroke-width="3" stroke-linecap="round"/>
+
+            <path d="M59 137h352"
+              stroke="#8eb2c2" stroke-width="3" stroke-linecap="round"/>
+
+            <path d="M69 126h34M386 119h26"
+              stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+
+            <path d="M114 151a28 28 0 1 0 56 0 28 28 0 0 0-56 0ZM327 151a28 28 0 1 0 56 0 28 28 0 0 0-56 0Z"
+              fill="#17354c" stroke="#b7d5df" stroke-width="5"/>
+
+            <circle cx="142" cy="151" r="12" fill="#83a9ba"/>
+            <circle cx="355" cy="151" r="12" fill="#83a9ba"/>
+
+            <path d="M220 118h38"
+              stroke="#a8c9d5" stroke-width="3" stroke-linecap="round"/>
+
+            <path d="M235 12v-7m0 14v-7m-6 0h12"
+              stroke="#6ed4df" stroke-width="2" stroke-linecap="round"/>
+
+          </svg>
+
+        </div>
+
+        <!-- امکانات سامانه -->
+
+        <div class="feature-list">
+
+          <div class="feature">
+
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 5h16v14H4zM8 9h8M8 13h5"
+                  stroke="currentColor" stroke-width="1.6"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+
+            بارگذاری آنلاین مدارک
+
+          </div>
+
+          <div class="feature">
+
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8m0-12.8L5.6 18.4"
+                  stroke="currentColor" stroke-width="1.5"
+                  stroke-linecap="round"/>
+              </svg>
+            </span>
+
+            پیگیری وضعیت هر مدرک
+
+          </div>
+
+          <div class="feature">
+
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 18V6m0 12h16M7 15l4-4 3 2 5-6"
+                  stroke="currentColor" stroke-width="1.6"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+
+            بررسی مدارک توسط مدیر
+
+          </div>
+
+          <div class="feature">
+
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"
+                  stroke="currentColor" stroke-width="1.6"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+
+            اعلام نتیجه و دلیل رد
+
+          </div>
+
+        </div>
+      </div>
+
+      <!-- پایین پنل -->
+
+      <div class="visual-footer">
+
+        <span>سامانه رسیدگی به خسارت بیمه خودرو</span>
+
+        <span class="online-status">
+          <i></i>
+          نسخه نمایشی اسپرینت ۱
+        </span>
+
+      </div>
+
+    </aside>
+
+  </main>
+
+</body>
+</html>

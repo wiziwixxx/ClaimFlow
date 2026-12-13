@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ClaimFlow">
+  <defs>
+    <linearGradient id="g" x1="8" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#38b6ff"/>
+      <stop offset="1" stop-color="#0755d9"/>
+    </linearGradient>
+  </defs>
+  <!-- سپر: نماد بیمه -->
+  <path d="M32 3 54 11v18c0 15-9.6 26-22 32C19.6 55 10 44 10 29V11L32 3Z" fill="url(#g)"/>
+  <!-- برگه مدرک -->
+  <path d="M22 18h14l7 7v19a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V20a2 2 0 0 1 2-2Z" fill="#fff"/>
+  <path d="M36 18v7h7" fill="#cfe2ff"/>
+  <!-- تیک تأیید -->
+  <path d="m25.5 33.5 4.5 4.5 8-9" fill="none" stroke="#0a63e8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

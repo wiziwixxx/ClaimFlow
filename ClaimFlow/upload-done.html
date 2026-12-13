@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030712" />
+  <script src="theme.js?v=8"></script>
+  <title>مدارک ارسال شد | ClaimFlow</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="api.js?v=9" defer></script>
+  <script src="common.js?v=9" defer></script>
+  <link rel="stylesheet" href="app.css?v=9" />
+</head>
+
+<body data-role="insured">
+
+  <!-- سربرگ -->
+  <header class="topbar">
+    <a class="topbar-brand" href="insured-home.html">
+      <img src="assets/logo-mark.svg" alt="" />
+      <span>
+        <b class="word">Claim<i>Flow</i></b>
+        <small>سامانه رسیدگی به خسارت بیمه خودرو</small>
+      </span>
+    </a>
+    <div class="topbar-user">
+      <button class="theme-toggle" type="button" aria-label="تغییر تم روشن و تیره" title="تم روشن / تیره"><span class="sun">☀</span><span class="moon">☾</span></button>
+      <span class="user-name" data-user-name></span>
+      <span class="role-tag">بیمه‌گذار</span>
+      <a class="btn ghost small" href="index.html" data-logout>خروج</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="card done">
+      <div class="done-icon">✓</div>
+      <h1 class="page-title">مدارک شما ارسال شد</h1>
+      <p class="page-sub">مدارک ثبت شد و منتظر بررسی مدیر است. نتیجه بررسی در پیشخوان شما نمایش داده می‌شود.</p>
+
+      <div>کد رهگیری پرونده</div>
+      <div class="tracking ltr"><span id="tracking">…</span></div>
+      <p class="page-sub">این کد را برای پیگیری نگه دارید.</p>
+
+      <div class="actions">
+        <a class="btn" href="insured-home.html">بازگشت به پیشخوان</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">ClaimFlow · پروژه درس مهندسی نرم‌افزار · Team ClaimFlow</footer>
+
+<script>
+  // کد رهگیری از آدرس صفحه خوانده می‌شود (upload-done.html?t=1405-00002)
+  document.addEventListener('DOMContentLoaded', function () {
+    getLoggedInUser();
+    const tracking = new URLSearchParams(window.location.search).get('t');
+    document.getElementById('tracking').textContent = tracking || '—';
+  });
+</script>
+</body>
+</html>
