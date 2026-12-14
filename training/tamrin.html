@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!--
+  فایل تمرین جلسه آموزش HTML و CSS (دوشنبه ۲۳ آذر)
+  این فایل را با دوبار کلیک در مرورگر باز کنید.
+  بعد با یک ویرایشگر متن (مثلاً Notepad یا VS Code) بازش کنید، یک چیز را عوض کنید،
+  ذخیره کنید و صفحه مرورگر را دوباره باز کنید (F5) تا تغییر را ببینید.
+-->
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>تمرین ClaimFlow</title>
+
+  <!-- از اینجا تا </style> کدهای CSS است: یعنی ظاهر صفحه (رنگ، اندازه، فاصله) -->
+  <style>
+    /* body یعنی کل صفحه */
+    body {
+      font-family: Tahoma, sans-serif;
+      background: #f3f5f8;        /* رنگ پس‌زمینه صفحه */
+      color: #1f2933;             /* رنگ نوشته‌ها */
+      margin: 0;
+      padding: 24px;
+    }
+
+    /* h1 یعنی عنوان اصلی */
+    h1 {
+      color: #1e3a5f;             /* تمرین ۲: این رنگ را عوض کنید، مثلاً red یا #0a7d4f */
+      font-size: 26px;
+    }
+
+    /* .card یعنی هر چیزی که class="card" دارد */
+    .card {
+      background: white;
+      border-radius: 12px;        /* گردی گوشه‌ها */
+      padding: 20px;              /* فاصله داخل کادر */
+      margin-bottom: 20px;        /* فاصله زیر کادر */
+      max-width: 520px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    label {
+      display: block;             /* هر label در یک خط جدا */
+      margin: 12px 0 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #c3ccd6;
+      border-radius: 8px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 16px;
+      background: #0a7d4f;        /* رنگ دکمه */
+      color: white;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;  /* خط‌های جدول به هم بچسبند */
+    }
+
+    th, td {
+      border-bottom: 1px solid #e1e6eb;
+      padding: 10px;
+      text-align: right;
+    }
+
+    /* برچسب وضعیت مدرک‌ها */
+    .ok   { color: #0a7d4f; }     /* سبز: تأیید */
+    .no   { color: #c0392b; }     /* قرمز: رد */
+    .wait { color: #7b8794; }     /* خاکستری: منتظر بررسی */
+  </style>
+</head>
+
+<!-- از اینجا به بعد کدهای HTML است: یعنی چیزهایی که در صفحه دیده می‌شود -->
+<body>
+
+  <!-- تمرین ۱: این متن را به اسم خودتان عوض کنید -->
+  <h1>سلام، آقای نمونه</h1>
+
+  <!-- ===== کادر اول: یک فرم ساده ورود ===== -->
+  <div class="card">
+    <h2>ورود به سامانه</h2>
+
+    <!-- form یعنی فرم. هر input یک جای خالی برای نوشتن است -->
+    <form>
+      <label for="code">کد ملی</label>
+      <!-- required یعنی خالی نماند. pattern یعنی فقط ۱۰ رقم قبول شود -->
+      <input id="code" type="text" placeholder="مثلاً 1234567890" pattern="[0-9]{10}" required>
+
+      <label for="pass">رمز عبور</label>
+      <!-- type="password" یعنی چیزی که تایپ می‌شود به شکل نقطه دیده شود -->
+      <input id="pass" type="password" required>
+
+      <!-- button یعنی دکمه -->
+      <button type="submit">ورود</button>
+    </form>
+  </div>
+
+  <!-- ===== کادر دوم: یک جدول ساده ===== -->
+  <div class="card">
+    <h2>وضعیت مدارک</h2>
+
+    <!-- table یعنی جدول. tr یعنی یک ردیف. th خانه عنوان و td خانه معمولی است -->
+    <table>
+      <tr>
+        <th>مدرک</th>
+        <th>وضعیت</th>
+      </tr>
+      <tr>
+        <td>کارت ملی</td>
+        <td class="ok">تأیید شد</td>
+      </tr>
+      <tr>
+        <td>گواهینامه</td>
+        <td class="wait">منتظر بررسی</td>
+      </tr>
+      <tr>
+        <td>کارت خودرو</td>
+        <td class="no">رد شد</td>
+      </tr>
+      <!-- تمرین ۳: یک ردیف دیگر برای «بیمه‌نامه» اضافه کنید (سه خط بالا را کپی کنید) -->
+    </table>
+  </div>
+
+</body>
+</html>
