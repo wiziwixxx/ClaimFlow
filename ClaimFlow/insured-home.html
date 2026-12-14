@@ -10,8 +10,8 @@
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script src="api.js?v=9" defer></script>
   <script src="common.js?v=9" defer></script>
-  <script src="insured.js?v=8" defer></script>
-  <link rel="stylesheet" href="app.css?v=9" />
+  <script src="insured.js?v=10" defer></script>
+  <link rel="stylesheet" href="app.css?v=10" />
 </head>
 
 <body data-role="insured">
@@ -61,9 +61,15 @@
 
     <!-- جدول مدارک -->
     <section class="card">
-      <h2>مدارک پرونده</h2>
+      <!-- عنوان جدول و شمارنده «چند از ۶ مدرک» -->
+      <div class="card-head">
+        <h2>مدارک پرونده</h2>
+        <span class="count-pill" id="docCount" hidden></span>
+      </div>
+
+      <!-- روی موبایل، هر ردیف این جدول به شکل یک کارت جدا دیده می‌شود (app.css) -->
       <div class="table-wrap">
-        <table>
+        <table class="doc-table">
           <thead>
             <tr><th>ردیف</th><th>مدرک</th><th>وضعیت</th><th>توضیح</th></tr>
           </thead>
@@ -73,7 +79,9 @@
         </table>
       </div>
 
-      <div class="actions">
+      <!-- پایین جدول: یک جمله راهنما و دکمه بارگذاری -->
+      <div class="doc-footer">
+        <span id="docHint"></span>
         <a class="btn" href="upload.html" id="uploadAction" hidden>بارگذاری مدارک ←</a>
       </div>
     </section>

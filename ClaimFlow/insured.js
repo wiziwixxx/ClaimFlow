@@ -116,10 +116,51 @@ function showDocumentsTable(documents) {
       noteCell.appendChild(link);
     } else {
       noteCell.textContent = '—';
+      noteCell.className = 'note-empty';   // روی موبایل این خانه خالی پنهان می‌شود
     }
     row.appendChild(noteCell);
 
     tableBody.appendChild(row);
+  }
+
+  showDocumentsCount(documents);
+}
+
+
+// شمارنده بالای جدول و جمله پایین جدول
+// مثلاً: «۲ از ۶ مدرک تأیید شده» یا «۶ از ۶ مدرک فرستاده شده»
+function showDocumentsCount(documents) {
+  let sent = 0;        // مدرک‌هایی که فرستاده شده‌اند (هر وضعیتی جز «بارگذاری نشده»)
+  let approved = 0;    // مدرک‌هایی که مدیر تأیید کرده
+  let rejected = 0;    // مدرک‌هایی که مدیر رد کرده
+
+  for (const doc of documents) {
+    if (doc.status !== 'none') sent++;
+    if (doc.status === 'ok') approved++;
+    if (doc.status === 'no') rejected++;
+  }
+
+  const total = toPersianDigits(documents.length);
+  const pill = document.getElementById('docCount');
+  const hint = document.getElementById('docHint');
+
+  if (approved > 0) {
+    pill.textContent = toPersianDigits(approved) + ' از ' + total + ' مدرک تأیید شده';
+    pill.className = 'count-pill ok';
+  } else {
+    pill.textContent = toPersianDigits(sent) + ' از ' + total + ' مدرک فرستاده شده';
+    pill.className = 'count-pill';
+  }
+  pill.hidden = false;
+
+  if (rejected > 0) {
+    hint.textContent = 'دلیل رد هر مدرک در جدول آمده است. فقط همان مدرک‌ها را دوباره بفرستید.';
+  } else if (sent < documents.length) {
+    hint.textContent = 'برای تکمیل پرونده، همه مدارک بالا را بارگذاری کنید.';
+  } else if (approved === documents.length) {
+    hint.textContent = 'همه مدارک تأیید شده است.';
+  } else {
+    hint.textContent = 'همه مدارک فرستاده شده و منتظر بررسی مدیر است.';
   }
 }
 

@@ -1200,3 +1200,157 @@ td.reason { max-width: 280px; }
   color: var(--muted);
   line-height: 1.9;
 }
+
+/* ========================================
+   پیشخوان بیمه‌گذار: برچسب‌های آیکن‌دار، شمارنده مدارک و کارت‌های موبایل
+   (ایده از طرح پیشخوان آقای نعمتی)
+======================================== */
+
+/* برچسب وضعیت با یک آیکن کوچک در دایره، کنار متن */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 12px;
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 28%, transparent);
+  line-height: 1.6;
+}
+
+.badge::before {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* هر وضعیت: یک آیکن و رنگ دایره‌اش */
+.badge.none::before { content: "↑"; background: #7d8ea5; }
+.badge.wait::before { content: "◷"; background: var(--warning); }
+.badge.ok::before   { content: "✓"; background: var(--success); }
+.badge.no::before   { content: "✕"; background: var(--danger); }
+
+/* برچسب «وضعیت پرونده» داخل کارت پرونده هم کش نیاید */
+.case-info .badge {
+  display: inline-flex;
+}
+
+/* عنوان کارت با یک شمارنده در سمت چپ */
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.card-head h2 {
+  margin: 0;
+}
+
+.count-pill {
+  padding: 4px 14px;
+  border: 1px solid rgba(70, 139, 231, .30);
+  border-radius: 999px;
+  background: rgba(22, 119, 255, .10);
+  color: var(--cyan);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.count-pill.ok {
+  border-color: rgba(66, 217, 155, .30);
+  background: rgba(66, 217, 155, .10);
+  color: var(--success);
+}
+
+/* پایین جدول: جمله راهنما و دکمه بارگذاری کنار هم */
+.doc-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+[data-theme="light"] .count-pill {
+  background: #eaf2fe;
+  border-color: #cfe0fa;
+}
+
+[data-theme="light"] .count-pill.ok {
+  background: #e6f6ee;
+  border-color: #c6ead8;
+}
+
+/* موبایل: به جای جدول، هر مدرک یک کارت جداست */
+@media (max-width: 620px) {
+
+  .doc-table thead {
+    display: none;
+  }
+
+  .doc-table,
+  .doc-table tbody {
+    display: block;
+  }
+
+  .doc-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card-2);
+  }
+
+  .doc-table td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  /* شماره ردیف روی موبایل لازم نیست */
+  .doc-table td:first-child {
+    display: none;
+  }
+
+  /* خانه توضیح (دلیل رد یا لینک فایل) زیر نام و وضعیت، در یک خط کامل */
+  .doc-table td:last-child {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .doc-table td.note-empty {
+    display: none;
+  }
+
+  .doc-table td.empty {
+    grid-column: 1 / -1;
+  }
+
+  .doc-footer .btn {
+    width: 100%;
+  }
+}
+
+/* هر چیزی که ویژگی hidden دارد واقعاً پنهان بماند
+   (بدون این خط، دکمه‌ها با display خودشان دوباره دیده می‌شدند) */
+[hidden] {
+  display: none !important;
+}
