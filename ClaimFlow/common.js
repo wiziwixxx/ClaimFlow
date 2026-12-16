@@ -26,7 +26,9 @@ const DOCUMENT_ICON = {
   carCard: '📇',
   policy: '📑',
   carFront: '📷',
-  damage: '🔍'
+  damage: '🔍',
+  sketch: '🗺️',
+  policeReport: '👮'
 };
 
 

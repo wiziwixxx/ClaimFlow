@@ -2,7 +2,7 @@
 // فایل upload.js — صفحه بارگذاری مدارک (upload.html)
 // ---------------------------------------------------------------------
 // برای هر مدرک یک کادر هست. وقتی کاربر فایل انتخاب می‌کند:
-//   - نوع و حجم فایل چک می‌شود (فقط JPG، PNG یا PDF تا ۵ مگابایت)
+//   - نوع و حجم فایل چک می‌شود (فقط JPG، PNG، WEBP یا PDF تا ۱۰ مگابایت)
 //   - نام فایل و پیش‌نمایش عکس نشان داده می‌شود
 //   - شمارنده «چند از چند مدرک» به‌روز می‌شود
 // با زدن «ارسال مدارک» همه فایل‌ها با هم برای سرور فرستاده می‌شوند.
@@ -16,8 +16,8 @@ const totalText = document.getElementById('uploadTotal');
 const progressBar = document.getElementById('uploadBar');
 const errorBox = document.getElementById('uploadError');
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
-const MAX_SIZE = 5 * 1024 * 1024;   // ۵ مگابایت به بایت
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const MAX_SIZE = 10 * 1024 * 1024;   // ۱۰ مگابایت به بایت
 
 
 // همه کادرهای بارگذاری که الان در صفحه هستند
@@ -75,13 +75,13 @@ function setUpBox(box) {
 
     // چک نوع فایل
     if (!ALLOWED_TYPES.includes(file.type)) {
-      rejectFile('این نوع فایل پذیرفته نمی‌شود؛ فقط JPG، PNG یا PDF');
+      rejectFile('این نوع فایل پذیرفته نمی‌شود؛ فقط JPG، PNG، WEBP یا PDF');
       return;
     }
 
     // چک حجم فایل
     if (file.size > MAX_SIZE) {
-      rejectFile('حجم فایل بیشتر از ۵ مگابایت است');
+      rejectFile('حجم فایل بیشتر از ۱۰ مگابایت است');
       return;
     }
 

@@ -9,9 +9,9 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script src="api.js?v=9" defer></script>
-  <script src="common.js?v=9" defer></script>
+  <script src="common.js?v=11" defer></script>
   <link rel="stylesheet" href="app.css?v=10" />
-  <script src="upload.js?v=8" defer></script>
+  <script src="upload.js?v=11" defer></script>
 </head>
 
 <body data-role="insured">
@@ -39,7 +39,7 @@
     <p class="page-sub">پرونده <b class="ltr" id="tracking">…</b> · برای هر مدرک یک عکس یا فایل PDF انتخاب کنید.</p>
 
     <p class="note" id="pageNote">
-      همه شش مدرک لازم است. فقط عکس (JPG یا PNG) و PDF پذیرفته می‌شود.
+      همه هشت مدرک لازم است. فقط عکس (JPG، PNG یا WEBP) و PDF تا ۱۰ مگابایت پذیرفته می‌شود.
       عکس‌ها باید واضح باشند و همه نوشته‌ها خوانده شوند.
     </p>
 
@@ -47,7 +47,7 @@
     <form class="card" id="uploadForm" novalidate>
 
       <div class="progress">
-        <span><b id="uploadCount">۰</b> از <b id="uploadTotal">۶</b> مدرک</span>
+        <span><b id="uploadCount">۰</b> از <b id="uploadTotal">۸</b> مدرک</span>
         <div class="progress-bar"><i id="uploadBar"></i></div>
       </div>
 
@@ -60,7 +60,7 @@
           </div>
           <div class="thumb">🪪</div>
           <div>
-            <input type="file" id="nationalCard" name="nationalCard" accept="image/jpeg,image/png,application/pdf" required />
+            <input type="file" id="nationalCard" name="nationalCard" accept="image/jpeg,image/png,image/webp,application/pdf" required />
             <label class="pick" for="nationalCard">⬆ انتخاب فایل</label>
             <span class="file-name">فایلی انتخاب نشده</span>
           </div>
@@ -73,7 +73,7 @@
           </div>
           <div class="thumb">🚗</div>
           <div>
-            <input type="file" id="license" name="license" accept="image/jpeg,image/png,application/pdf" required />
+            <input type="file" id="license" name="license" accept="image/jpeg,image/png,image/webp,application/pdf" required />
             <label class="pick" for="license">⬆ انتخاب فایل</label>
             <span class="file-name">فایلی انتخاب نشده</span>
           </div>
@@ -86,7 +86,7 @@
           </div>
           <div class="thumb">📇</div>
           <div>
-            <input type="file" id="carCard" name="carCard" accept="image/jpeg,image/png,application/pdf" required />
+            <input type="file" id="carCard" name="carCard" accept="image/jpeg,image/png,image/webp,application/pdf" required />
             <label class="pick" for="carCard">⬆ انتخاب فایل</label>
             <span class="file-name">فایلی انتخاب نشده</span>
           </div>
@@ -99,7 +99,7 @@
           </div>
           <div class="thumb">📑</div>
           <div>
-            <input type="file" id="policy" name="policy" accept="image/jpeg,image/png,application/pdf" required />
+            <input type="file" id="policy" name="policy" accept="image/jpeg,image/png,image/webp,application/pdf" required />
             <label class="pick" for="policy">⬆ انتخاب فایل</label>
             <span class="file-name">فایلی انتخاب نشده</span>
           </div>
@@ -112,7 +112,7 @@
           </div>
           <div class="thumb">📷</div>
           <div>
-            <input type="file" id="carFront" name="carFront" accept="image/jpeg,image/png,application/pdf" required />
+            <input type="file" id="carFront" name="carFront" accept="image/jpeg,image/png,image/webp,application/pdf" required />
             <label class="pick" for="carFront">⬆ انتخاب فایل</label>
             <span class="file-name">فایلی انتخاب نشده</span>
           </div>
@@ -125,8 +125,34 @@
           </div>
           <div class="thumb">🔍</div>
           <div>
-            <input type="file" id="damage" name="damage" accept="image/jpeg,image/png,application/pdf" required />
+            <input type="file" id="damage" name="damage" accept="image/jpeg,image/png,image/webp,application/pdf" required />
             <label class="pick" for="damage">⬆ انتخاب فایل</label>
+            <span class="file-name">فایلی انتخاب نشده</span>
+          </div>
+        </div>
+
+        <div class="upload-box">
+          <div class="text">
+            <h3>کروکی تصادف <span>*</span></h3>
+            <p>کروکی کامل، طوری که محل تصادف و مسیر خودروها خوانا باشد.</p>
+          </div>
+          <div class="thumb">🗺️</div>
+          <div>
+            <input type="file" id="sketch" name="sketch" accept="image/jpeg,image/png,image/webp,application/pdf" required />
+            <label class="pick" for="sketch">⬆ انتخاب فایل</label>
+            <span class="file-name">فایلی انتخاب نشده</span>
+          </div>
+        </div>
+
+        <div class="upload-box">
+          <div class="text">
+            <h3>گزارش پلیس <span>*</span></h3>
+            <p>گزارش کامل با مشخصات طرفین و مهر و امضای مأمور.</p>
+          </div>
+          <div class="thumb">👮</div>
+          <div>
+            <input type="file" id="policeReport" name="policeReport" accept="image/jpeg,image/png,image/webp,application/pdf" required />
+            <label class="pick" for="policeReport">⬆ انتخاب فایل</label>
             <span class="file-name">فایلی انتخاب نشده</span>
           </div>
         </div>

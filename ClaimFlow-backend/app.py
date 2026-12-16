@@ -57,12 +57,12 @@ MANAGER_CODE = os.environ.get('CF_MANAGER_CODE', 'CF-1405')   # کدی که مد
 DATABASE_FILE = os.path.join(DATA_FOLDER, 'claimflow.db')     # فایل پایگاه داده
 UPLOAD_FOLDER = os.path.join(DATA_FOLDER, 'uploads')          # پوشه فایل‌های مدارک
 
-MAX_FILE_SIZE = 5 * 1024 * 1024                     # هر فایل حداکثر ۵ مگابایت
-MAX_REQUEST_SIZE = 6 * MAX_FILE_SIZE + 512 * 1024   # کل شش فایل با هم
+MAX_FILE_SIZE = 10 * 1024 * 1024                    # هر فایل حداکثر ۱۰ مگابایت
+MAX_REQUEST_SIZE = 8 * MAX_FILE_SIZE + 512 * 1024   # کل هشت فایل با هم
 MAX_TOTAL_STORAGE = 400 * 1024 * 1024               # روی هم حداکثر ۴۰۰ مگابایت فایل روی سرور
 LOGIN_DAYS = 7                                      # کاربر تا ۷ روز وارد می‌ماند
 
-# شش مدرک هر پرونده: نام انگلیسی (در کد) و نام فارسی (برای نمایش)
+# هشت مدرک هر پرونده: نام انگلیسی (در کد) و نام فارسی (برای نمایش)
 DOCUMENT_TYPES = {
     'nationalCard': 'کارت ملی',
     'license': 'گواهینامه رانندگی',
@@ -70,18 +70,21 @@ DOCUMENT_TYPES = {
     'policy': 'بیمه‌نامه',
     'carFront': 'عکس جلوی خودرو',
     'damage': 'عکس محل آسیب',
+    'sketch': 'کروکی تصادف',
+    'policeReport': 'گزارش پلیس',
 }
 
 # وضعیت‌های هر مدرک:
 #   none = بارگذاری نشده   wait = منتظر بررسی   ok = تأیید شد   no = رد شد
 
-# فقط سه نوع فایل قبول می‌کنیم. نوع فایل را از چند بایت اول خود فایل تشخیص می‌دهیم،
+# فقط چهار نوع فایل قبول می‌کنیم. نوع فایل را از چند بایت اول خود فایل تشخیص می‌دهیم،
 # نه از اسمش؛ چون اسم فایل را هر کسی می‌تواند عوض کند.
 #   (شروع فایل، نوع فایل، پسوندی که با آن ذخیره می‌کنیم)
 ALLOWED_FILE_TYPES = [
     (b'\xff\xd8\xff', 'image/jpeg', '.jpg'),
     (b'\x89PNG\r\n\x1a\n', 'image/png', '.png'),
     (b'%PDF-', 'application/pdf', '.pdf'),
+    (b'RIFF', 'image/webp', '.webp'),          # فایل WEBP با RIFF شروع می‌شود و در بایت ۸ تا ۱۲ کلمه WEBP دارد
 ]
 
 # قفل پایگاه داده: هر بار فقط یک درخواست بتواند چیزی بنویسد
@@ -107,7 +110,7 @@ def create_tables():
       users      کاربرها (نام، موبایل، نقش، هش رمز)
       sessions   نشست‌های ورود (هر بار که کسی وارد می‌شود یک ردیف)
       cases      پرونده‌ها (هر بیمه‌گذار یک پرونده)
-      documents  مدارک (هر پرونده شش مدرک)
+      documents  مدارک (هر پرونده هشت مدرک)
     """
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     with open_database() as db:
@@ -167,6 +170,10 @@ def create_tables():
         db.execute("UPDATE users SET national_id = '1234567890' WHERE mobile = '09120000001' AND national_id IS NULL")
         db.execute("UPDATE users SET national_id = '0987654321' WHERE mobile = '09120000002' AND national_id IS NULL")
 
+        # پرونده‌هایی که وقتی شش مدرک داشتیم ساخته شده‌اند، دو مدرک تازه (کروکی و گزارش پلیس) را هم بگیرند
+        for document_type in DOCUMENT_TYPES:
+            db.execute('INSERT OR IGNORE INTO documents (case_id, type) SELECT id, ? FROM cases', (document_type,))
+
 
 def find_user_by_mobile(db, mobile):
     """کاربری با این شماره را پیدا می‌کند؛ اگر نبود None برمی‌گرداند."""
@@ -198,7 +205,7 @@ def is_password_correct(password, saved_hash):
 
 def create_user(db, name, national_id, mobile, role, password):
     """
-    کاربر جدید می‌سازد. اگر بیمه‌گذار باشد، برایش یک پرونده با شش مدرک خالی هم می‌سازد.
+    کاربر جدید می‌سازد. اگر بیمه‌گذار باشد، برایش یک پرونده با هشت مدرک خالی هم می‌سازد.
     شماره (id) کاربر جدید را برمی‌گرداند.
     """
     now = int(time.time())
@@ -217,7 +224,7 @@ def create_user(db, name, national_id, mobile, role, password):
         tracking_code = '1405-' + str(case_id).zfill(5)
         db.execute('UPDATE cases SET tracking = ? WHERE id = ?', (tracking_code, case_id))
 
-        # شش مدرک خالی
+        # هشت مدرک خالی
         for document_type in DOCUMENT_TYPES:
             db.execute('INSERT INTO documents (case_id, type) VALUES (?, ?)', (case_id, document_type))
 
@@ -574,15 +581,17 @@ class RequestHandler(BaseHTTPRequestHandler):
             title = DOCUMENT_TYPES[field_name]
 
             if len(content) > MAX_FILE_SIZE:
-                raise UserError(413, 'فایل «' + title + '» بیشتر از ۵ مگابایت است.')
+                raise UserError(413, 'فایل «' + title + '» بیشتر از ۱۰ مگابایت است.')
 
             # تشخیص نوع فایل از روی شروع آن
             found_type = None
             for start_bytes, mime, extension in ALLOWED_FILE_TYPES:
                 if content.startswith(start_bytes):
+                    if mime == 'image/webp' and content[8:12] != b'WEBP':
+                        continue
                     found_type = (mime, extension)
             if found_type is None:
-                raise UserError(400, 'فایل «' + title + '» باید عکس JPG یا PNG یا فایل PDF باشد.')
+                raise UserError(400, 'فایل «' + title + '» باید عکس JPG، PNG یا WEBP یا فایل PDF باشد.')
 
             safe_name = os.path.basename(file_name)[:120]   # فقط اسم فایل، بدون مسیر
             files[field_name] = (safe_name, content, found_type[0], found_type[1])
@@ -607,7 +616,7 @@ class RequestHandler(BaseHTTPRequestHandler):
 
         with database_lock, open_database() as db:
             case_row = db.execute('SELECT * FROM cases WHERE user_id = ?', (user['id'],)).fetchone()
-            documents = db.execute('SELECT * FROM documents WHERE case_id = ?', (case_row['id'],)).fetchall()
+            documents = db.execute('SELECT * FROM documents WHERE case_id = ? ORDER BY id', (case_row['id'],)).fetchall()
 
             # مدارکی که الان باید فرستاده شوند
             needed = [doc for doc in documents if doc['status'] in ('none', 'no')]
