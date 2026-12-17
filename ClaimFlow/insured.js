@@ -47,6 +47,8 @@ function showCaseInfo(caseData) {
     subtitle.textContent = 'همه مدارک شما تأیید شد. پرونده برای پرداخت خسارت آماده است.';
   } else if (caseData.status === 'wait') {
     subtitle.textContent = 'مدارک شما رسیده و منتظر بررسی مدیر است. نتیجه همین‌جا نشان داده می‌شود.';
+  } else if (caseData.status === 'draft') {
+    subtitle.textContent = 'بارگذاری مدارک را شروع کرده‌اید. ادامه دهید و در آخر «ارسال برای بررسی» را بزنید.';
   } else if (caseData.status === 'no') {
     subtitle.textContent = 'بعضی مدارک رد شده‌اند. دلیل هر کدام در جدول آمده است؛ آن‌ها را دوباره بارگذاری کنید.';
   }
@@ -100,7 +102,8 @@ function showDocumentsTable(documents) {
 
     // ستون ۳: وضعیت (برچسب رنگی)
     const statusCell = makeElement('td');
-    statusCell.appendChild(makeElement('span', 'badge ' + doc.status, DOCUMENT_STATUS_FA[doc.status]));
+    const shownStatus = doc.draft ? 'draft' : doc.status;   // بارگذاری‌شده ولی هنوز ارسال‌نشده
+    statusCell.appendChild(makeElement('span', 'badge ' + shownStatus, DOCUMENT_STATUS_FA[shownStatus]));
     row.appendChild(statusCell);
 
     // ستون ۴: توضیح — دلیل رد، یا لینک دیدن فایل، یا خط تیره
@@ -182,7 +185,9 @@ function showUploadButton(caseData) {
   const button = document.getElementById('uploadAction');
   if (somethingToUpload) {
     button.hidden = false;
-    if (somethingRejected) {
+    if (caseData.status === 'draft') {
+      button.textContent = 'ادامه بارگذاری مدارک ←';
+    } else if (somethingRejected) {
       button.textContent = 'بارگذاری دوباره مدارک ردشده ←';
     } else {
       button.textContent = 'بارگذاری مدارک ←';

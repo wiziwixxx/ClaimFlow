@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" style="direction:ltr" viewBox="0 0 480 300" role="img" font-family="Vazirmatn, Tahoma, sans-serif">
+<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0b2545" flood-opacity=".18"/></filter>
+<pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#dfe8f5" stroke-width="1"/></pattern></defs>
+<rect width="480" height="300" rx="18" fill="#eef4fc"/><rect width="480" height="300" rx="18" fill="url(#grid)" opacity=".7"/>
+<g filter="url(#sh)"><rect x="248" y="74" width="196" height="150" rx="14" fill="#fff"/><rect x="36" y="74" width="196" height="150" rx="14" fill="#fff"/></g>
+<rect x="248" y="74" width="196" height="34" rx="14" fill="#0f766e"/><rect x="248" y="94" width="196" height="14" fill="#0f766e"/>
+<text x="430" y="97" text-anchor="end" font-size="13" font-weight="700" fill="#fff">کارت خودرو · رو</text>
+<rect x="280" y="122" width="150" height="7" rx="3.5" fill="#cfe3e0"/><rect x="320" y="140" width="110" height="7" rx="3.5" fill="#cfe3e0"/><rect x="270" y="158" width="160" height="7" rx="3.5" fill="#cfe3e0"/><rect x="340" y="176" width="90" height="7" rx="3.5" fill="#cfe3e0"/>
+<g transform="translate(270,186)"><rect width="76" height="22" rx="4" fill="#fff" stroke="#0b2545" stroke-width="2"/><rect width="12" height="22" rx="3" fill="#1d4f91"/><text x="44" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#0b2545">۱۲ ب ۳۴۵</text></g>
+<rect x="36" y="74" width="196" height="34" rx="14" fill="#115e59"/><rect x="36" y="94" width="196" height="14" fill="#115e59"/>
+<text x="218" y="97" text-anchor="end" font-size="13" font-weight="700" fill="#fff">کارت خودرو · پشت</text>
+<rect x="58" y="122" width="160" height="7" rx="3.5" fill="#cfe3e0"/><rect x="98" y="140" width="120" height="7" rx="3.5" fill="#cfe3e0"/><rect x="68" y="158" width="150" height="7" rx="3.5" fill="#cfe3e0"/><rect x="78" y="176" width="140" height="7" rx="3.5" fill="#cfe3e0"/><rect x="118" y="194" width="100" height="7" rx="3.5" fill="#cfe3e0"/>
+<text x="240" y="262" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">پشت و رو، کنار هم در یک عکس</text>
+<g transform="translate(250,66)"><circle r="13" fill="#16a34a"/><path d="M-6 0l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(458,20)"><rect x="-64" y="0" width="64" height="26" rx="13" fill="#0b63f6"/><text x="-32" y="18" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">نمونه</text></g>
+</svg>

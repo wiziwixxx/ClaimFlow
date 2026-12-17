@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" style="direction:ltr" viewBox="0 0 480 300" role="img" font-family="Vazirmatn, Tahoma, sans-serif">
+<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0b2545" flood-opacity=".18"/></filter>
+<pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#dfe8f5" stroke-width="1"/></pattern></defs>
+<rect width="480" height="300" rx="18" fill="#eef4fc"/><rect width="480" height="300" rx="18" fill="url(#grid)" opacity=".7"/>
+<g filter="url(#sh)"><rect x="132" y="24" width="216" height="258" rx="10" fill="#fff"/></g>
+<rect x="132" y="24" width="216" height="40" rx="10" fill="#14532d"/><rect x="132" y="52" width="216" height="12" fill="#14532d"/>
+<text x="330" y="50" text-anchor="end" font-size="13" font-weight="800" fill="#fff">گزارش کارشناس پلیس راهور</text>
+<text x="330" y="86" text-anchor="end" font-size="11" font-weight="700" fill="#14532d">مشخصات طرف اول</text><rect x="160" y="94" width="170" height="7" rx="3.5" fill="#c9d6e8"/><rect x="200" y="108" width="130" height="7" rx="3.5" fill="#c9d6e8"/>
+<text x="330" y="140" text-anchor="end" font-size="11" font-weight="700" fill="#14532d">مشخصات طرف دوم</text><rect x="170" y="148" width="160" height="7" rx="3.5" fill="#c9d6e8"/><rect x="190" y="162" width="140" height="7" rx="3.5" fill="#c9d6e8"/>
+<text x="330" y="194" text-anchor="end" font-size="11" font-weight="700" fill="#14532d">نظر کارشناس</text><rect x="150" y="202" width="180" height="7" rx="3.5" fill="#c9d6e8"/><rect x="210" y="216" width="120" height="7" rx="3.5" fill="#c9d6e8"/>
+<g transform="translate(190,250)" opacity=".85"><circle r="22" fill="none" stroke="#2563eb" stroke-width="3"/><circle r="15" fill="none" stroke="#2563eb" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="8" font-weight="700" fill="#2563eb">مهر</text></g>
+<path d="M240 258 q10 -20 20 -4 t20 -6 t22 2" stroke="#0b2545" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<rect x="150" y="222" width="180" height="52" rx="8" fill="none" stroke="#16a34a" stroke-width="3" stroke-dasharray="7 5"/><g transform="translate(150,222)"><circle r="13" fill="#16a34a"/><path d="M-6 0l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(458,20)"><rect x="-64" y="0" width="64" height="26" rx="13" fill="#0b63f6"/><text x="-32" y="18" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">نمونه</text></g>
+</svg>

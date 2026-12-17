@@ -41,7 +41,7 @@ from email.parser import BytesParser                 # خواندن فایل‌�
 from email.policy import default as email_policy
 from http.cookies import SimpleCookie                # خواندن کوکی
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer   # خود سرور وب
-from urllib.parse import urlparse                    # جدا کردن بخش‌های آدرس
+from urllib.parse import urlparse, unquote           # جدا کردن بخش‌های آدرس، و خواندن نام فایل
 
 
 # =====================================================================
@@ -160,6 +160,11 @@ def create_tables():
             db.execute('ALTER TABLE users ADD COLUMN national_id TEXT')
         db.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_national_id ON users(national_id)')
 
+        # ستون draft: مدرکی که بیمه‌گذار بارگذاری کرده ولی هنوز «ارسال برای بررسی» را نزده (۱ یعنی پیش‌نویس)
+        document_columns = [row['name'] for row in db.execute('PRAGMA table_info(documents)')]
+        if 'draft' not in document_columns:
+            db.execute('ALTER TABLE documents ADD COLUMN draft INTEGER NOT NULL DEFAULT 0')
+
         # دو حساب نمونه برای نمایش در جلسه (اگر قبلاً ساخته نشده باشند)
         if find_user_by_mobile(db, '09120000001') is None:
             create_user(db, 'آقای نمونه', '1234567890', '09120000001', 'insured', '123456')
@@ -238,6 +243,8 @@ def get_case_status(documents):
     """
     statuses = [doc['status'] for doc in documents]
 
+    if any(doc['draft'] for doc in documents):
+        return 'draft', 'در حال بارگذاری مدارک'   # بیمه‌گذار وسط بارگذاری است و هنوز نفرستاده
     if 'no' in statuses:
         return 'no', 'نیاز به اصلاح مدارک'       # حداقل یک مدرک رد شده
     if 'none' in statuses:
@@ -263,6 +270,7 @@ def document_to_dict(doc):
         'uploadedAt': doc['uploaded_at'],
         'reviewedAt': doc['reviewed_at'],
         'url': file_address,
+        'draft': bool(doc['draft']),   # بارگذاری شده ولی هنوز برای بررسی فرستاده نشده
     }
 
 
@@ -273,7 +281,7 @@ def case_to_dict(db, case_row, include_owner=False):
     status_code, status_text = get_case_status(documents)
 
     # آخرین زمانی که فایلی فرستاده شده
-    upload_times = [doc['uploaded_at'] for doc in documents if doc['uploaded_at']]
+    upload_times = [doc['uploaded_at'] for doc in documents if doc['uploaded_at'] and not doc['draft']]
     last_upload = max(upload_times) if upload_times else None
 
     result = {
@@ -293,6 +301,16 @@ def case_to_dict(db, case_row, include_owner=False):
         result['owner'] = {'name': owner['name'], 'mobile': owner['mobile']}
 
     return result
+
+
+def detect_file_type(content):
+    """نوع فایل را از چند بایت اولش تشخیص می‌دهد. خروجی: (نوع، پسوند) یا None"""
+    for start_bytes, mime, extension in ALLOWED_FILE_TYPES:
+        if content.startswith(start_bytes):
+            if mime == 'image/webp' and content[8:12] != b'WEBP':
+                continue
+            return (mime, extension)
+    return None
 
 
 def used_storage():
@@ -351,7 +369,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         """بدنه درخواست (اطلاعاتی که مرورگر فرستاده) را می‌خواند."""
         size = int(self.headers.get('Content-Length') or 0)
         if size > max_size:
-            raise UserError(413, 'حجم فایل‌ها بیشتر از حد مجاز است (هر فایل حداکثر ۵ مگابایت).')
+            raise UserError(413, 'حجم فایل بیشتر از حد مجاز است (هر فایل حداکثر ۱۰ مگابایت).')
         if size == 0:
             return b''
         return self.rfile.read(size)
@@ -449,6 +467,10 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.my_case()
             elif method == 'POST' and path == '/api/my-case/documents':
                 self.upload_documents()
+            elif method == 'POST' and len(parts) == 5 and parts[2:4] == ['my-case', 'documents'] and parts[4] in DOCUMENT_TYPES:
+                self.upload_one_document(parts[4])
+            elif method == 'POST' and path == '/api/my-case/submit':
+                self.submit_case()
             elif method == 'GET' and path == '/api/manager/cases':
                 self.manager_case_list()
             # آدرس‌هایی که شماره دارند: /api/files/5 و /api/manager/cases/2 و .../2/review
@@ -583,13 +605,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             if len(content) > MAX_FILE_SIZE:
                 raise UserError(413, 'فایل «' + title + '» بیشتر از ۱۰ مگابایت است.')
 
-            # تشخیص نوع فایل از روی شروع آن
-            found_type = None
-            for start_bytes, mime, extension in ALLOWED_FILE_TYPES:
-                if content.startswith(start_bytes):
-                    if mime == 'image/webp' and content[8:12] != b'WEBP':
-                        continue
-                    found_type = (mime, extension)
+            found_type = detect_file_type(content)
             if found_type is None:
                 raise UserError(400, 'فایل «' + title + '» باید عکس JPG، PNG یا WEBP یا فایل PDF باشد.')
 
@@ -637,7 +653,7 @@ class RequestHandler(BaseHTTPRequestHandler):
 
                 # وضعیت مدرک می‌شود «منتظر بررسی»
                 db.execute(
-                    "UPDATE documents SET status = 'wait', file_name = ?, stored = ?, mime = ?, size = ?, "
+                    "UPDATE documents SET status = 'wait', draft = 0, file_name = ?, stored = ?, mime = ?, size = ?, "
                     "reason = NULL, uploaded_at = ?, reviewed_at = NULL, reviewed_by = NULL WHERE id = ?",
                     (file_name, stored_name, mime, len(content), now, doc['id']))
 
@@ -647,6 +663,68 @@ class RequestHandler(BaseHTTPRequestHandler):
                     if os.path.exists(old_file):
                         os.remove(old_file)
 
+            self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row)})
+
+    def upload_one_document(self, document_type):
+        """
+        بارگذاری یک مدرک به‌تنهایی (مرحله‌به‌مرحله). فایل خام در بدنه درخواست می‌آید
+        و نامش در سربرگ X-File-Name. مدرک «پیش‌نویس» می‌شود تا وقتی کاربر «ارسال برای بررسی» را بزند.
+        """
+        with open_database() as db:
+            user = self.get_logged_in_user(db, 'insured')
+
+        title = DOCUMENT_TYPES[document_type]
+        content = self.read_body(MAX_FILE_SIZE)
+        if not content:
+            raise UserError(400, 'فایلی برای «' + title + '» انتخاب نشده است.')
+        found_type = detect_file_type(content)
+        if found_type is None:
+            raise UserError(400, 'فایل «' + title + '» باید عکس JPG، PNG یا WEBP یا فایل PDF باشد.')
+        if used_storage() + len(content) > MAX_TOTAL_STORAGE:
+            raise UserError(507, 'فضای ذخیره سرور پر است. به مسئول سامانه خبر دهید.')
+
+        file_name = unquote(self.headers.get('X-File-Name') or '') or (document_type + found_type[1])
+        file_name = os.path.basename(file_name.replace('\\', '/'))[:120]
+
+        with database_lock, open_database() as db:
+            case_row = db.execute('SELECT * FROM cases WHERE user_id = ?', (user['id'],)).fetchone()
+            doc = db.execute('SELECT * FROM documents WHERE case_id = ? AND type = ?',
+                             (case_row['id'], document_type)).fetchone()
+            if doc['status'] in ('wait', 'ok'):
+                raise UserError(400, '«' + title + '» قبلاً فرستاده شده و لازم نیست دوباره بارگذاری شود.')
+
+            stored_name = str(case_row['id']) + '-' + document_type + '-' + secrets.token_hex(8) + found_type[1]
+            with open(os.path.join(UPLOAD_FOLDER, stored_name), 'wb') as output:
+                output.write(content)
+
+            # وضعیت (بارگذاری نشده یا رد شده) و دلیل رد می‌ماند تا وقت «ارسال برای بررسی»
+            db.execute('UPDATE documents SET draft = 1, file_name = ?, stored = ?, mime = ?, size = ?, uploaded_at = ? '
+                       'WHERE id = ?', (file_name, stored_name, found_type[0], len(content), int(time.time()), doc['id']))
+
+            if doc['stored']:   # فایل قبلی (پیش‌نویس قبلی یا مدرک ردشده) پاک شود
+                old_file = os.path.join(UPLOAD_FOLDER, doc['stored'])
+                if os.path.exists(old_file):
+                    os.remove(old_file)
+
+            self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row)})
+
+    def submit_case(self):
+        """همه مدارک پیش‌نویس را برای بررسی مدیر می‌فرستد؛ فقط وقتی هیچ مدرکی جا نمانده باشد."""
+        with database_lock, open_database() as db:
+            user = self.get_logged_in_user(db, 'insured')
+            case_row = db.execute('SELECT * FROM cases WHERE user_id = ?', (user['id'],)).fetchone()
+            documents = db.execute('SELECT * FROM documents WHERE case_id = ? ORDER BY id', (case_row['id'],)).fetchall()
+
+            missing = [DOCUMENT_TYPES[doc['type']] for doc in documents
+                       if doc['status'] in ('none', 'no') and not doc['draft']]
+            if missing:
+                raise UserError(400, 'این مدارک هنوز بارگذاری نشده‌اند: ' + '، '.join(missing))
+            if not any(doc['draft'] for doc in documents):
+                raise UserError(400, 'مدرک تازه‌ای برای فرستادن نیست.')
+
+            now = int(time.time())
+            db.execute("UPDATE documents SET status = 'wait', draft = 0, reason = NULL, uploaded_at = ?, "
+                       "reviewed_at = NULL, reviewed_by = NULL WHERE case_id = ? AND draft = 1", (now, case_row['id']))
             self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row)})
 
     def send_file(self, document_id):

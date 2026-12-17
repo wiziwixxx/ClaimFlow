@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#030712" />
   <script src="theme.js?v=8"></script>
-  <title>پیشخوان مدیر | ClaimFlow</title>
+  <title>پرونده‌ها | ClaimFlow</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <script src="api.js?v=9" defer></script>
-  <script src="common.js?v=11" defer></script>
-  <link rel="stylesheet" href="app.css?v=10" />
+  <script src="api.js?v=12" defer></script>
+  <script src="common.js?v=12" defer></script>
+  <script src="manager.js?v=12" defer></script>
+  <link rel="stylesheet" href="app.css?v=14" />
 </head>
 
 <body data-role="manager">
@@ -28,32 +29,38 @@
       <button class="theme-toggle" type="button" aria-label="تغییر تم روشن و تیره" title="تم روشن / تیره"><span class="sun">☀</span><span class="moon">☾</span></button>
       <span class="user-name" data-user-name>خانم مدیر</span>
       <span class="role-tag">مدیر</span>
-      <a class="btn ghost small" href="index.html" data-logout>خروج</a>
+      <a class="btn ghost small" href="login.html" data-logout>خروج</a>
     </div>
   </header>
 
   <main class="container">
 
-    <!-- این صفحه کار اسپرینت ۲ است و فعلاً «در دست ساخت» نشان می‌دهد.
-         نسخه آماده آن در پوشه sprint2-pages است. -->
     <h1 class="page-title" data-hello>سلام</h1>
+    <p class="page-sub">پرونده‌هایی که بیمه‌گذار مدارکشان را فرستاده است. برای بررسی روی «بررسی» بزنید.</p>
 
-    <section class="card soon">
-      <div class="soon-icon">🛠️</div>
-      <h2>پیشخوان مدیر در دست ساخت است</h2>
-      <p>فهرست پرونده‌ها و بررسی مدارک (تأیید یا رد با دلیل) در اسپرینت ۲ به این صفحه اضافه می‌شود.</p>
-      <span class="badge wait">در دست ساخت · اسپرینت ۲</span>
+    <!-- آمار -->
+    <section class="stats">
+      <div class="stat"><span class="stat-ico wait">⏳</span><div><b id="statWait">…</b><span>منتظر بررسی</span></div></div>
+      <div class="stat"><span class="stat-ico ok">✓</span><div><b id="statDone">…</b><span>بررسی‌شده</span></div></div>
+      <div class="stat"><span class="stat-ico all">📁</span><div><b id="statAll">…</b><span>همه پرونده‌ها</span></div></div>
+    </section>
+
+    <section class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>کد رهگیری</th><th>نام بیمه‌گذار</th><th>موبایل</th><th>تاریخ ارسال</th><th>وضعیت</th><th></th></tr>
+          </thead>
+          <tbody id="caseRows">
+            <tr><td colspan="6" class="empty">در حال بارگذاری...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
   </main>
 
   <footer class="footer">ClaimFlow · پروژه درس مهندسی نرم‌افزار · Team ClaimFlow</footer>
 
-<script>
-  // چک ورود، نام کاربر و پیام «خوش آمدید» (تابع در common.js است)
-  document.addEventListener('DOMContentLoaded', function () {
-    getLoggedInUser();
-  });
-</script>
 </body>
 </html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" style="direction:ltr" viewBox="0 0 480 300" role="img" font-family="Vazirmatn, Tahoma, sans-serif">
+<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0b2545" flood-opacity=".18"/></filter>
+<pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#dfe8f5" stroke-width="1"/></pattern></defs>
+<rect width="480" height="300" rx="18" fill="#eef4fc"/><rect width="480" height="300" rx="18" fill="url(#grid)" opacity=".7"/>
+<g transform="translate(240,182)">
+<ellipse cx="0" cy="70" rx="190" ry="12" fill="#0b2545" opacity=".12"/>
+<path d="M-190 40 L-190 0 Q-188 -16 -170 -20 L-120 -30 L-80 -74 Q-70 -84 -54 -84 L60 -84 Q78 -84 90 -72 L128 -30 L174 -22 Q190 -18 190 0 L190 40 Q190 52 178 52 L-178 52 Q-190 52 -190 40Z" fill="#3b6fb6"/>
+<path d="M-70 -30 L-46 -72 L-4 -72 L-4 -30Z M8 -30 L8 -72 L56 -72 L84 -30Z" fill="#cfe2ff"/>
+<circle cx="-118" cy="52" r="30" fill="#1f2937"/><circle cx="-118" cy="52" r="12" fill="#9ca3af"/>
+<circle cx="122" cy="52" r="30" fill="#1f2937"/><circle cx="122" cy="52" r="12" fill="#9ca3af"/>
+<path d="M28 -8 l16 10 l-8 8 l18 6 l-10 10 l14 12" stroke="#fde68a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M20 4 q20 -14 52 4 q-6 18 -28 22 q-22 -4 -24 -26z" fill="#1e3a66" opacity=".55"/>
+</g>
+<circle cx="285" cy="192" r="52" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-dasharray="8 6"/>
+<text x="240" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">از فاصله ۱ تا ۲ متر · کل آسیب در کادر</text>
+<g transform="translate(458,20)"><rect x="-64" y="0" width="64" height="26" rx="13" fill="#0b63f6"/><text x="-32" y="18" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">نمونه</text></g>
+</svg>

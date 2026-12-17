@@ -8,9 +8,10 @@
   <title>بررسی پرونده | ClaimFlow</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <script src="api.js?v=9" defer></script>
-  <script src="common.js?v=11" defer></script>
-  <link rel="stylesheet" href="app.css?v=10" />
+  <script src="api.js?v=12" defer></script>
+  <script src="common.js?v=12" defer></script>
+  <script src="review.js?v=12" defer></script>
+  <link rel="stylesheet" href="app.css?v=14" />
 </head>
 
 <body data-role="manager">
@@ -28,32 +29,39 @@
       <button class="theme-toggle" type="button" aria-label="تغییر تم روشن و تیره" title="تم روشن / تیره"><span class="sun">☀</span><span class="moon">☾</span></button>
       <span class="user-name" data-user-name>خانم مدیر</span>
       <span class="role-tag">مدیر</span>
-      <a class="btn ghost small" href="index.html" data-logout>خروج</a>
+      <a class="btn ghost small" href="login.html" data-logout>خروج</a>
     </div>
   </header>
 
   <main class="container">
 
-    <!-- این صفحه کار اسپرینت ۲ است و فعلاً «در دست ساخت» نشان می‌دهد.
-         نسخه آماده آن در پوشه sprint2-pages است. -->
-    <h1 class="page-title" data-hello>سلام</h1>
+    <a class="back" href="manager-home.html">→ بازگشت به فهرست پرونده‌ها</a>
+    <h1 class="page-title">بررسی مدارک پرونده</h1>
+    <p class="page-sub">هر مدرک را باز کنید، سپس «تأیید» یا «رد» را بزنید. برای مدرک ردشده دلیل بنویسید تا بیمه‌گذار بداند چه چیزی را اصلاح کند.</p>
 
-    <section class="card soon">
-      <div class="soon-icon">🛠️</div>
-      <h2>صفحه بررسی مدارک در دست ساخت است</h2>
-      <p>بررسی مدارک هر پرونده و ثبت تأیید یا رد در اسپرینت ۲ ساخته می‌شود.</p>
-      <span class="badge wait">در دست ساخت · اسپرینت ۲</span>
+    <section class="card">
+      <div class="case-info">
+        <div><span>کد رهگیری</span><b class="ltr" id="tracking">…</b></div>
+        <div><span>بیمه‌گذار</span><b id="owner">…</b></div>
+        <div><span>موبایل</span><b class="ltr" id="mobile">…</b></div>
+        <div><span>تاریخ ارسال</span><b id="sent">…</b></div>
+        <div><span>وضعیت</span><b><span class="badge" id="caseStatus">…</span></b></div>
+      </div>
     </section>
+
+    <form class="card" id="reviewForm" novalidate>
+      <h2>مدارک</h2>
+      <p class="note done-note" id="reviewDone" hidden>این پرونده مدرکی منتظر بررسی ندارد.</p>
+      <div class="review-list" id="reviewList"></div>
+      <p class="form-error" id="reviewError" role="alert"></p>
+      <div class="actions">
+        <button class="btn" type="submit" id="reviewSubmit" hidden>ثبت نتیجه بررسی</button>
+      </div>
+    </form>
 
   </main>
 
   <footer class="footer">ClaimFlow · پروژه درس مهندسی نرم‌افزار · Team ClaimFlow</footer>
 
-<script>
-  // چک ورود، نام کاربر و پیام «خوش آمدید» (تابع در common.js است)
-  document.addEventListener('DOMContentLoaded', function () {
-    getLoggedInUser();
-  });
-</script>
 </body>
 </html>

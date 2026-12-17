@@ -8,10 +8,10 @@
   <title>بارگذاری مدارک | ClaimFlow</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <script src="api.js?v=9" defer></script>
-  <script src="common.js?v=11" defer></script>
-  <link rel="stylesheet" href="app.css?v=10" />
-  <script src="upload.js?v=11" defer></script>
+  <script src="api.js?v=12" defer></script>
+  <script src="common.js?v=12" defer></script>
+  <link rel="stylesheet" href="app.css?v=14" />
+  <script src="upload.js?v=14" defer></script>
 </head>
 
 <body data-role="insured">
@@ -29,149 +29,29 @@
       <button class="theme-toggle" type="button" aria-label="تغییر تم روشن و تیره" title="تم روشن / تیره"><span class="sun">☀</span><span class="moon">☾</span></button>
       <span class="user-name" data-user-name></span>
       <span class="role-tag">بیمه‌گذار</span>
-      <a class="btn ghost small" href="index.html" data-logout>خروج</a>
+      <a class="btn ghost small" href="login.html" data-logout>خروج</a>
     </div>
   </header>
 
   <main class="container">
 
     <h1 class="page-title">بارگذاری مدارک</h1>
-    <p class="page-sub">پرونده <b class="ltr" id="tracking">…</b> · برای هر مدرک یک عکس یا فایل PDF انتخاب کنید.</p>
+    <p class="page-sub">پرونده <b class="ltr" id="tracking">…</b> · مدارک یکی‌یکی و مرحله‌به‌مرحله بارگذاری می‌شوند.</p>
 
-    <p class="note" id="pageNote">
-      همه هشت مدرک لازم است. فقط عکس (JPG، PNG یا WEBP) و PDF تا ۱۰ مگابایت پذیرفته می‌شود.
-      عکس‌ها باید واضح باشند و همه نوشته‌ها خوانده شوند.
+    <!-- نوار مرحله‌ها: هر مدرک یک دایره؛ با زدن هر دایره می‌شود به آن مرحله رفت -->
+    <nav class="wizard-steps" id="wizardSteps" aria-label="مرحله‌های بارگذاری"></nav>
+
+    <!-- کارت مرحله فعلی (upload.js محتوایش را می‌سازد) -->
+    <section class="card wizard-card" id="wizardCard" aria-live="polite">
+      <p class="muted">در حال آماده شدن...</p>
+    </section>
+
+    <div class="form-error" id="uploadError" role="alert"></div>
+
+    <p class="note">
+      هر عکس پیش از فرستادن روی همین گوشی یا کامپیوتر کوچک می‌شود تا با اینترنت کند هم زود برسد.
+      فرمت‌های مجاز: JPG، PNG، WEBP و PDF تا ۱۰ مگابایت. اگر وسط کار بیرون بروید، مدارک بارگذاری‌شده می‌مانند.
     </p>
-
-    <!-- فرم بارگذاری: required و accept در HTML هست؛ پیام‌ها فارسی با upload.js?v=6 نشان داده می‌شود -->
-    <form class="card" id="uploadForm" novalidate>
-
-      <div class="progress">
-        <span><b id="uploadCount">۰</b> از <b id="uploadTotal">۸</b> مدرک</span>
-        <div class="progress-bar"><i id="uploadBar"></i></div>
-      </div>
-
-      <div class="upload-grid">
-
-        <div class="upload-box">
-          <div class="text">
-            <h3>کارت ملی <span>*</span></h3>
-            <p>روی کارت ملی، کامل و بدون نور شدید.</p>
-          </div>
-          <div class="thumb">🪪</div>
-          <div>
-            <input type="file" id="nationalCard" name="nationalCard" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-            <label class="pick" for="nationalCard">⬆ انتخاب فایل</label>
-            <span class="file-name">فایلی انتخاب نشده</span>
-          </div>
-        </div>
-
-        <div class="upload-box">
-          <div class="text">
-            <h3>گواهینامه رانندگی <span>*</span></h3>
-            <p>روی گواهینامه راننده در زمان حادثه.</p>
-          </div>
-          <div class="thumb">🚗</div>
-          <div>
-            <input type="file" id="license" name="license" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-            <label class="pick" for="license">⬆ انتخاب فایل</label>
-            <span class="file-name">فایلی انتخاب نشده</span>
-          </div>
-        </div>
-
-        <div class="upload-box">
-          <div class="text">
-            <h3>کارت خودرو <span>*</span></h3>
-            <p>پشت و روی کارت در یک عکس یا فایل PDF.</p>
-          </div>
-          <div class="thumb">📇</div>
-          <div>
-            <input type="file" id="carCard" name="carCard" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-            <label class="pick" for="carCard">⬆ انتخاب فایل</label>
-            <span class="file-name">فایلی انتخاب نشده</span>
-          </div>
-        </div>
-
-        <div class="upload-box">
-          <div class="text">
-            <h3>بیمه‌نامه <span>*</span></h3>
-            <p>صفحه اول بیمه‌نامه که شماره و تاریخ اعتبار در آن دیده شود.</p>
-          </div>
-          <div class="thumb">📑</div>
-          <div>
-            <input type="file" id="policy" name="policy" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-            <label class="pick" for="policy">⬆ انتخاب فایل</label>
-            <span class="file-name">فایلی انتخاب نشده</span>
-          </div>
-        </div>
-
-        <div class="upload-box">
-          <div class="text">
-            <h3>عکس جلوی خودرو <span>*</span></h3>
-            <p>از روبه‌رو، در نور روز، پلاک خوانا باشد.</p>
-          </div>
-          <div class="thumb">📷</div>
-          <div>
-            <input type="file" id="carFront" name="carFront" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-            <label class="pick" for="carFront">⬆ انتخاب فایل</label>
-            <span class="file-name">فایلی انتخاب نشده</span>
-          </div>
-        </div>
-
-        <div class="upload-box">
-          <div class="text">
-            <h3>عکس محل آسیب <span>*</span></h3>
-            <p>از فاصله یک تا دو متری، طوری که کل آسیب دیده شود.</p>
-          </div>
-          <div class="thumb">🔍</div>
-          <div>
-            <input type="file" id="damage" name="damage" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-            <label class="pick" for="damage">⬆ انتخاب فایل</label>
-            <span class="file-name">فایلی انتخاب نشده</span>
-          </div>
-        </div>
-
-        <div class="upload-box">
-          <div class="text">
-            <h3>کروکی تصادف <span>*</span></h3>
-            <p>کروکی کامل، طوری که محل تصادف و مسیر خودروها خوانا باشد.</p>
-          </div>
-          <div class="thumb">🗺️</div>
-          <div>
-            <input type="file" id="sketch" name="sketch" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-            <label class="pick" for="sketch">⬆ انتخاب فایل</label>
-            <span class="file-name">فایلی انتخاب نشده</span>
-          </div>
-        </div>
-
-        <div class="upload-box">
-          <div class="text">
-            <h3>گزارش پلیس <span>*</span></h3>
-            <p>گزارش کامل با مشخصات طرفین و مهر و امضای مأمور.</p>
-          </div>
-          <div class="thumb">👮</div>
-          <div>
-            <input type="file" id="policeReport" name="policeReport" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-            <label class="pick" for="policeReport">⬆ انتخاب فایل</label>
-            <span class="file-name">فایلی انتخاب نشده</span>
-          </div>
-        </div>
-
-      </div>
-
-      <label class="check-line">
-        <input type="checkbox" name="confirm" required />
-        <span>تأیید می‌کنم مدارک بارگذاری‌شده درست و مربوط به همین پرونده است.</span>
-      </label>
-
-      <div class="form-error" id="uploadError" role="alert"></div>
-
-      <div class="actions">
-        <button class="btn" type="submit">ارسال مدارک</button>
-        <a class="btn ghost" href="insured-home.html">بازگشت به پیشخوان</a>
-      </div>
-
-    </form>
 
   </main>
 

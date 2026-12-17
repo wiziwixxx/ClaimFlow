@@ -16,7 +16,8 @@ const DOCUMENT_STATUS_FA = {
   none: 'بارگذاری نشده',
   wait: 'منتظر بررسی',
   ok: 'تأیید شد',
-  no: 'رد شد'
+  no: 'رد شد',
+  draft: 'بارگذاری شد، ارسال نشده'
 };
 
 // آیکن هر مدرک
@@ -44,7 +45,7 @@ async function getLoggedInUser() {
     user = answer.user;
   } catch (error) {
     // 401 یعنی کسی وارد نشده یا زمان نشستش تمام شده
-    window.location.replace('index.html');
+    window.location.replace('login.html');
     return null;
   }
 
@@ -110,7 +111,7 @@ if (logoutButton) {
     } catch (error) {
       // اگر نشد هم مهم نیست؛ به هر حال به صفحه ورود می‌رویم
     }
-    window.location.href = 'index.html';
+    window.location.href = 'login.html';
   });
 }
 
