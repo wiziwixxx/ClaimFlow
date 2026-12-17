@@ -10,7 +10,7 @@
 #
 # کارهایی که این سرور انجام می‌دهد:
 #   ۱) ثبت‌نام و ورود کاربر (بیمه‌گذار یا مدیر) با کد ملی یا شماره موبایل
-#   ۲) دادن پرونده بیمه‌گذار و گرفتن شش مدرک او
+#   ۲) اعلام خسارت بیمه‌گذار، دادن پرونده او و گرفتن هشت مدرکش
 #   ۳) نشان دادن پرونده‌ها به مدیر و ثبت تأیید یا رد هر مدرک
 #
 # فهرست آدرس‌ها (API):
@@ -18,8 +18,11 @@
 #   POST /api/login                          ورود
 #   POST /api/logout                         خروج
 #   GET  /api/me                             «چه کسی وارد شده؟»
-#   GET  /api/my-case                        پرونده بیمه‌گذار
-#   POST /api/my-case/documents              فرستادن مدارک
+#   GET  /api/my-case                        پرونده بیمه‌گذار (با مرحله، پیام‌ها و دکمه‌ای که باید دیده شود)
+#   POST /api/my-case/claim                  اعلام خسارت (خودرو، پلاک، تاریخ و محل حادثه، شرح)
+#   POST /api/my-case/documents/<نوع مدرک>     بارگذاری یک مدرک (پیش‌نویس)
+#   POST /api/my-case/submit                 ارسال مدارک بارگذاری‌شده برای بررسی
+#   POST /api/my-case/documents              فرستادن چند مدرک با هم (روش قدیمی)
 #   GET  /api/files/<شماره>                   دیدن فایل یک مدرک
 #   GET  /api/manager/cases                  فهرست پرونده‌ها برای مدیر
 #   GET  /api/manager/cases/<شماره>           جزئیات یک پرونده
@@ -133,7 +136,7 @@ def create_tables():
             id          INTEGER PRIMARY KEY,
             tracking    TEXT NOT NULL UNIQUE,
             user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            car         TEXT NOT NULL DEFAULT 'پژو ۲۰۶',
+            car         TEXT NOT NULL DEFAULT '',
             created_at  INTEGER NOT NULL
         );
         CREATE TABLE IF NOT EXISTS documents (
@@ -165,6 +168,15 @@ def create_tables():
         if 'draft' not in document_columns:
             db.execute('ALTER TABLE documents ADD COLUMN draft INTEGER NOT NULL DEFAULT 0')
 
+        # ستون‌های اعلام خسارت: تا وقتی declared_at خالی است، بیمه‌گذار هنوز خسارت را اعلام نکرده
+        case_columns = [row['name'] for row in db.execute('PRAGMA table_info(cases)')]
+        for column in ('declared_at INTEGER', 'plate TEXT', 'accident_date TEXT',
+                       'accident_place TEXT', 'accident_story TEXT'):
+            if column.split()[0] not in case_columns:
+                db.execute('ALTER TABLE cases ADD COLUMN ' + column)
+        # قبلاً همه پرونده‌ها خودبه‌خود «پژو ۲۰۶» می‌گرفتند؛ آن مقدار ساختگی پاک شود
+        db.execute("UPDATE cases SET car = '' WHERE declared_at IS NULL AND car = 'پژو ۲۰۶'")
+
         # دو حساب نمونه برای نمایش در جلسه (اگر قبلاً ساخته نشده باشند)
         if find_user_by_mobile(db, '09120000001') is None:
             create_user(db, 'آقای نمونه', '1234567890', '09120000001', 'insured', '123456')
@@ -174,6 +186,13 @@ def create_tables():
         # اگر حساب‌های نمونه قبلاً بدون کد ملی ساخته شده‌اند، کد ملی‌شان گذاشته شود
         db.execute("UPDATE users SET national_id = '1234567890' WHERE mobile = '09120000001' AND national_id IS NULL")
         db.execute("UPDATE users SET national_id = '0987654321' WHERE mobile = '09120000002' AND national_id IS NULL")
+
+        # حساب نمونه بیمه‌گذار از قبل خسارتش را اعلام کرده تا در جلسه مستقیم سراغ مدارک برویم
+        db.execute("""UPDATE cases SET car = 'پژو ۲۰۶ تیپ ۵', plate = '۱۲ ب ۳۴۵ ایران ۶۷',
+                      accident_date = '۱۴۰۵/۰۹/۲۰', accident_place = 'تهران، بزرگراه همت، نرسیده به پل مدرس',
+                      accident_story = 'در ترافیک، خودروی پشتی ترمز نکرد و به سپر عقب خودروی من برخورد کرد.',
+                      declared_at = created_at
+                      WHERE declared_at IS NULL AND user_id = (SELECT id FROM users WHERE mobile = '09120000001')""")
 
         # پرونده‌هایی که وقتی شش مدرک داشتیم ساخته شده‌اند، دو مدرک تازه (کروکی و گزارش پلیس) را هم بگیرند
         for document_type in DOCUMENT_TYPES:
@@ -221,7 +240,8 @@ def create_user(db, name, national_id, mobile, role, password):
 
     if role == 'insured':
         # اول پرونده را با یک کد موقت می‌سازیم تا شماره‌اش معلوم شود
-        cursor = db.execute('INSERT INTO cases (tracking, user_id, created_at) VALUES (?, ?, ?)',
+        # خودرو خالی می‌ماند تا خود بیمه‌گذار در فرم «اعلام خسارت» واردش کند
+        cursor = db.execute("INSERT INTO cases (tracking, user_id, car, created_at) VALUES (?, ?, '', ?)",
                             ('temp-' + secrets.token_hex(4), user_id, now))
         case_id = cursor.lastrowid
 
@@ -274,11 +294,163 @@ def document_to_dict(doc):
     }
 
 
+# ---------------- اعلام خسارت ----------------
+
+PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
+ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
+
+
+def to_english_digits(text):
+    """رقم‌های فارسی و عربی را به رقم انگلیسی تبدیل می‌کند تا بشود با آن‌ها حساب کرد."""
+    for i in range(10):
+        text = text.replace(PERSIAN_DIGITS[i], str(i)).replace(ARABIC_DIGITS[i], str(i))
+    return text
+
+
+def to_persian_digits(text):
+    """برای نمایش: رقم‌های انگلیسی را فارسی می‌کند."""
+    text = str(text)
+    for i in range(10):
+        text = text.replace(str(i), PERSIAN_DIGITS[i])
+    return text
+
+
+def clean_text(value):
+    """فاصله‌های اضافه را برمی‌دارد و «ي» و «ك» عربی را فارسی می‌کند."""
+    text = ' '.join(str(value or '').split())
+    return text.replace('ي', 'ی').replace('ك', 'ک')
+
+
+def jalali_to_gregorian(year, month, day):
+    """تاریخ شمسی را به میلادی تبدیل می‌کند (روش استاندارد). خروجی: (سال، ماه، روز)"""
+    year += 1595
+    days = -355668 + 365 * year + (year // 33) * 8 + ((year % 33) + 3) // 4 + day
+    days += (month - 1) * 31 if month < 7 else (month - 7) * 30 + 186
+    g_year = 400 * (days // 146097)
+    days %= 146097
+    if days > 36524:
+        days -= 1
+        g_year += 100 * (days // 36524)
+        days %= 36524
+        if days >= 365:
+            days += 1
+    g_year += 4 * (days // 1461)
+    days %= 1461
+    if days > 365:
+        g_year += (days - 1) // 365
+        days = (days - 1) % 365
+    g_day = days + 1
+    leap = (g_year % 4 == 0 and g_year % 100 != 0) or g_year % 400 == 0
+    month_days = [0, 31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    g_month = 1
+    while g_month <= 12 and g_day > month_days[g_month]:
+        g_day -= month_days[g_month]
+        g_month += 1
+    return g_year, g_month, g_day
+
+
+def check_accident_date(text):
+    """
+    تاریخ حادثه را به شکل ۱۴۰۵/۰۹/۲۰ می‌گیرد و چک می‌کند:
+    درست باشد، در آینده نباشد و بیشتر از یک سال پیش نباشد.
+    خروجی: تاریخ مرتب‌شده با رقم فارسی. اگر اشکال داشته باشد خطا می‌دهد.
+    """
+    parts = re.split(r'[/\-.\s]+', to_english_digits(clean_text(text)))
+    if len(parts) != 3 or not all(part.isdigit() for part in parts):
+        raise UserError(400, 'تاریخ حادثه را به شکل ۱۴۰۵/۰۹/۲۰ بنویسید.')
+    year, month, day = (int(part) for part in parts)
+    if year < 100:
+        year += 1400                      # «۰۵/۰۹/۲۰» یعنی ۱۴۰۵
+    if not (1300 <= year <= 1500 and 1 <= month <= 12 and 1 <= day <= (31 if month <= 6 else 30)):
+        raise UserError(400, 'تاریخ حادثه درست نیست. مثال درست: ۱۴۰۵/۰۹/۲۰')
+
+    g_year, g_month, g_day = jalali_to_gregorian(year, month, day)
+    accident_time = time.mktime((g_year, g_month, g_day, 0, 0, 0, 0, 0, -1))
+    if accident_time > time.time():
+        raise UserError(400, 'تاریخ حادثه نمی‌تواند در آینده باشد.')
+    if accident_time < time.time() - 365 * 24 * 3600:
+        raise UserError(400, 'حادثه بیشتر از یک سال پیش بوده است؛ برای این پرونده به شعبه بیمه مراجعه کنید.')
+    return to_persian_digits('%04d/%02d/%02d' % (year, month, day))
+
+
+def check_plate(text):
+    """
+    پلاک ایرانی: دو رقم، یک حرف، سه رقم، و دو رقم کد شهر. مثل «۱۲ ب ۳۴۵ ایران ۶۷».
+    فاصله و کلمه «ایران» و خط تیره اختیاری است. خروجی همیشه یک شکل دارد.
+    """
+    text = to_english_digits(clean_text(text)).replace('ایران', ' ').replace('-', ' ')
+    found = re.fullmatch(r'(\d{2})\s*([آ-ی])\s*(\d{3})\s*(\d{2})', ' '.join(text.split()))
+    if not found:
+        raise UserError(400, 'پلاک را مثل «۱۲ ب ۳۴۵ ایران ۶۷» بنویسید: دو رقم، یک حرف، سه رقم و دو رقم کد شهر.')
+    first, letter, middle, city = found.groups()
+    return to_persian_digits(first + ' ' + letter + ' ' + middle + ' ایران ' + city)
+
+
+def claim_is_editable(documents):
+    """تا وقتی هیچ مدرکی برای بررسی فرستاده نشده، اطلاعات اعلام خسارت را می‌شود اصلاح کرد."""
+    return all(doc['status'] == 'none' for doc in documents)
+
+
+def make_insured_view(case_row, documents, status_code):
+    """
+    هرچه داشبورد بیمه‌گذار باید نشان بدهد، اینجا حساب می‌شود تا کد صفحه ساده بماند:
+      stage    : شماره مرحله فعلی در نوار مراحل (۰ اعلام خسارت، ۱ بارگذاری، ۲ بررسی، ۳ نتیجه، ۴ همه تمام)
+      message  : جمله زیر عنوان صفحه
+      action   : دکمه اصلی صفحه (متن و آدرس)، یا None اگر کاری با کاربر نیست
+      countText، countOk، hint : شمارنده بالای جدول مدارک و جمله پایین آن
+    """
+    total = len(documents)
+    sent = sum(1 for doc in documents if doc['status'] != 'none')
+    approved = sum(1 for doc in documents if doc['status'] == 'ok')
+    rejected = sum(1 for doc in documents if doc['status'] == 'no')
+
+    if status_code == 'claim':
+        stage, message = 0, 'برای شروع رسیدگی، اول خسارت را اعلام کنید: خودرو، پلاک، تاریخ و محل حادثه.'
+        action = {'text': 'اعلام خسارت ←', 'href': 'claim.html'}
+    elif status_code == 'draft':
+        stage, message = 1, 'بارگذاری مدارک را شروع کرده‌اید. ادامه دهید و در آخر «ارسال برای بررسی» را بزنید.'
+        action = {'text': 'ادامه بارگذاری مدارک ←', 'href': 'upload.html'}
+    elif status_code == 'none':
+        stage, message = 1, 'خسارت شما ثبت شد. حالا هشت مدرک زیر را یکی‌یکی بارگذاری کنید.'
+        action = {'text': 'بارگذاری مدارک ←', 'href': 'upload.html'}
+    elif status_code == 'no':
+        stage, message = 1, 'بعضی مدارک رد شده‌اند. دلیل هر کدام در جدول آمده است؛ آن‌ها را دوباره بارگذاری کنید.'
+        action = {'text': 'بارگذاری دوباره مدارک ردشده ←', 'href': 'upload.html'}
+    elif status_code == 'wait':
+        stage, message = 2, 'مدارک شما رسیده و منتظر بررسی مدیر است. نتیجه همین‌جا نشان داده می‌شود.'
+        action = None
+    else:
+        stage, message = 4, 'همه مدارک شما تأیید شد. پرونده برای پرداخت خسارت آماده است.'
+        action = None
+
+    if approved:
+        count_text, count_ok = to_persian_digits(approved) + ' از ' + to_persian_digits(total) + ' مدرک تأیید شده', True
+    else:
+        count_text, count_ok = to_persian_digits(sent) + ' از ' + to_persian_digits(total) + ' مدرک فرستاده شده', False
+
+    if status_code == 'claim':
+        hint = 'بعد از اعلام خسارت، بارگذاری مدارک باز می‌شود.'
+    elif rejected:
+        hint = 'دلیل رد هر مدرک در جدول آمده است. فقط همان مدرک‌ها را دوباره بفرستید.'
+    elif sent < total:
+        hint = 'برای تکمیل پرونده، همه مدارک بالا را بارگذاری کنید.'
+    elif approved == total:
+        hint = 'همه مدارک تأیید شده است.'
+    else:
+        hint = 'همه مدارک فرستاده شده و منتظر بررسی مدیر است.'
+
+    return {'stage': stage, 'message': message, 'action': action,
+            'countText': count_text, 'countOk': count_ok, 'hint': hint}
+
+
 def case_to_dict(db, case_row, include_owner=False):
     """یک پرونده و همه مدارکش را به شکل قابل فرستادن درمی‌آورد."""
     documents = db.execute('SELECT * FROM documents WHERE case_id = ? ORDER BY id',
                            (case_row['id'],)).fetchall()
-    status_code, status_text = get_case_status(documents)
+    if case_row['declared_at']:
+        status_code, status_text = get_case_status(documents)
+    else:
+        status_code, status_text = 'claim', 'منتظر اعلام خسارت'
 
     # آخرین زمانی که فایلی فرستاده شده
     upload_times = [doc['uploaded_at'] for doc in documents if doc['uploaded_at'] and not doc['draft']]
@@ -287,12 +459,24 @@ def case_to_dict(db, case_row, include_owner=False):
     result = {
         'id': case_row['id'],
         'tracking': case_row['tracking'],
-        'car': case_row['car'],
+        'car': case_row['car'] or 'هنوز ثبت نشده',
         'createdAt': case_row['created_at'],
+        'declared': bool(case_row['declared_at']),
+        # اطلاعات اعلام خسارت (اگر هنوز اعلام نشده، None)
+        'claim': {
+            'car': case_row['car'],
+            'plate': case_row['plate'],
+            'accidentDate': case_row['accident_date'],
+            'place': case_row['accident_place'],
+            'story': case_row['accident_story'],
+            'declaredAt': case_row['declared_at'],
+        } if case_row['declared_at'] else None,
+        'claimEditable': claim_is_editable(documents),
         'lastUpload': last_upload,
         'status': status_code,
         'statusLabel': status_text,
         'documents': [document_to_dict(doc) for doc in documents],
+        'view': make_insured_view(case_row, documents, status_code),   # آماده برای داشبورد بیمه‌گذار
     }
 
     # مدیر باید بداند پرونده مال کیست
@@ -465,6 +649,8 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.who_am_i()
             elif method == 'GET' and path == '/api/my-case':
                 self.my_case()
+            elif method == 'POST' and path == '/api/my-case/claim':
+                self.save_claim()
             elif method == 'POST' and path == '/api/my-case/documents':
                 self.upload_documents()
             elif method == 'POST' and len(parts) == 5 and parts[2:4] == ['my-case', 'documents'] and parts[4] in DOCUMENT_TYPES:
@@ -623,6 +809,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         """
         with open_database() as db:
             user = self.get_logged_in_user(db, 'insured')
+            self.get_declared_case(db, user)
 
         files = self.read_uploaded_files()
 
@@ -665,6 +852,47 @@ class RequestHandler(BaseHTTPRequestHandler):
 
             self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row)})
 
+    def save_claim(self):
+        """
+        فرم «اعلام خسارت» را ذخیره می‌کند. همه چک‌ها اینجاست، نه در صفحه:
+        خودرو، پلاک، تاریخ حادثه، محل حادثه و شرح کوتاه.
+        تا وقتی مدرکی برای بررسی فرستاده نشده، دوباره فرستادن فرم یعنی اصلاح اطلاعات.
+        """
+        data = self.read_json()
+        car = clean_text(data.get('car'))
+        place = clean_text(data.get('place'))
+        story = clean_text(data.get('story'))
+
+        if not 2 <= len(car) <= 40:
+            raise UserError(400, 'نام و مدل خودرو را بنویسید (مثلاً پژو ۲۰۶ تیپ ۵).')
+        plate = check_plate(data.get('plate'))
+        accident_date = check_accident_date(data.get('accidentDate'))
+        if not 5 <= len(place) <= 120:
+            raise UserError(400, 'محل حادثه را بنویسید (شهر و خیابان).')
+        if not 10 <= len(story) <= 600:
+            raise UserError(400, 'در یکی دو جمله بنویسید حادثه چطور اتفاق افتاد (حداقل ۱۰ حرف).')
+
+        with database_lock, open_database() as db:
+            user = self.get_logged_in_user(db, 'insured')
+            case_row = db.execute('SELECT * FROM cases WHERE user_id = ?', (user['id'],)).fetchone()
+            documents = db.execute('SELECT * FROM documents WHERE case_id = ?', (case_row['id'],)).fetchall()
+            if case_row['declared_at'] and not claim_is_editable(documents):
+                raise UserError(400, 'مدارک این پرونده برای بررسی فرستاده شده و اطلاعات خسارت دیگر قابل تغییر نیست.')
+
+            declared_at = case_row['declared_at'] or int(time.time())
+            db.execute('UPDATE cases SET car = ?, plate = ?, accident_date = ?, accident_place = ?, '
+                       'accident_story = ?, declared_at = ? WHERE id = ?',
+                       (car, plate, accident_date, place, story, declared_at, case_row['id']))
+            case_row = db.execute('SELECT * FROM cases WHERE id = ?', (case_row['id'],)).fetchone()
+            self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row)})
+
+    def get_declared_case(self, db, user):
+        """پرونده بیمه‌گذار را برمی‌گرداند؛ اگر هنوز خسارت را اعلام نکرده، اجازه بارگذاری مدرک نمی‌دهد."""
+        case_row = db.execute('SELECT * FROM cases WHERE user_id = ?', (user['id'],)).fetchone()
+        if not case_row['declared_at']:
+            raise UserError(409, 'اول خسارت را اعلام کنید، بعد مدارک را بفرستید.')
+        return case_row
+
     def upload_one_document(self, document_type):
         """
         بارگذاری یک مدرک به‌تنهایی (مرحله‌به‌مرحله). فایل خام در بدنه درخواست می‌آید
@@ -672,6 +900,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         """
         with open_database() as db:
             user = self.get_logged_in_user(db, 'insured')
+            self.get_declared_case(db, user)
 
         title = DOCUMENT_TYPES[document_type]
         content = self.read_body(MAX_FILE_SIZE)
@@ -712,7 +941,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         """همه مدارک پیش‌نویس را برای بررسی مدیر می‌فرستد؛ فقط وقتی هیچ مدرکی جا نمانده باشد."""
         with database_lock, open_database() as db:
             user = self.get_logged_in_user(db, 'insured')
-            case_row = db.execute('SELECT * FROM cases WHERE user_id = ?', (user['id'],)).fetchone()
+            case_row = self.get_declared_case(db, user)
             documents = db.execute('SELECT * FROM documents WHERE case_id = ? ORDER BY id', (case_row['id'],)).fetchall()
 
             missing = [DOCUMENT_TYPES[doc['type']] for doc in documents

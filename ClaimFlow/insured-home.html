@@ -10,8 +10,8 @@
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script src="api.js?v=12" defer></script>
   <script src="common.js?v=12" defer></script>
-  <script src="insured.js?v=12" defer></script>
-  <link rel="stylesheet" href="app.css?v=14" />
+  <script src="insured.js?v=13" defer></script>
+  <link rel="stylesheet" href="app.css?v=15" />
 </head>
 
 <body data-role="insured">
@@ -36,27 +36,34 @@
   <main class="container">
 
     <h1 class="page-title" data-hello>سلام</h1>
-    <p class="page-sub" id="pageSub">برای ادامه رسیدگی به پرونده، هشت مدرک زیر را بارگذاری کنید.</p>
+    <p class="page-sub" id="pageSub">…</p>
 
-    <!-- مراحل پرونده -->
+    <!-- مراحل پرونده: کدام مرحله تیک بخورد را سرور می‌گوید (view.stage) -->
     <section class="card">
       <ol class="steps">
-        <li class="step-done">اعلام خسارت</li>
-        <li class="step-now">بارگذاری مدارک</li>
-        <li class="">بررسی مدیر</li>
-        <li class="">اعلام نتیجه</li>
+        <li>اعلام خسارت</li>
+        <li>بارگذاری مدارک</li>
+        <li>بررسی مدیر</li>
+        <li>اعلام نتیجه</li>
       </ol>
+      <!-- دکمه اصلی (اعلام خسارت یا بارگذاری مدارک)؛ متن و آدرسش از سرور می‌آید -->
+      <div class="steps-action"><a class="btn" id="mainAction" hidden></a></div>
     </section>
 
     <!-- خلاصه پرونده -->
     <section class="card">
-      <h2>پرونده خسارت</h2>
-      <div class="case-info">
+      <div class="card-head">
+        <h2>پرونده خسارت</h2>
+        <a class="link-btn" href="claim.html" id="editClaim" hidden>اصلاح اطلاعات خسارت</a>
+      </div>
+      <div class="case-info five">
         <div><span>کد رهگیری</span><b class="ltr" id="tracking">…</b></div>
-        <div><span>تاریخ اعلام خسارت</span><b id="created">…</b></div>
         <div><span>خودرو</span><b id="car">…</b></div>
+        <div><span>پلاک</span><b id="plate">—</b></div>
+        <div><span>تاریخ حادثه</span><b id="accidentDate">—</b></div>
         <div><span>وضعیت پرونده</span><b><span class="badge none" id="caseStatus">…</span></b></div>
       </div>
+      <p class="claim-story" id="claimStory" hidden></p>
     </section>
 
     <!-- جدول مدارک -->
@@ -82,7 +89,6 @@
       <!-- پایین جدول: یک جمله راهنما و دکمه بارگذاری -->
       <div class="doc-footer">
         <span id="docHint"></span>
-        <a class="btn" href="upload.html" id="uploadAction" hidden>بارگذاری مدارک ←</a>
       </div>
     </section>
 

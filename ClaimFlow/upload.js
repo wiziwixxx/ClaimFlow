@@ -526,6 +526,12 @@ async function loadUploadPage() {
     return;
   }
 
+  // هنوز خسارت اعلام نشده: اول فرم اعلام خسارت
+  if (!caseData.declared) {
+    window.location.replace('claim.html');
+    return;
+  }
+
   document.getElementById('tracking').textContent = caseData.tracking;
 
   // فقط مدارکی که باید فرستاده شوند: بارگذاری نشده، رد شده، یا پیش‌نویس

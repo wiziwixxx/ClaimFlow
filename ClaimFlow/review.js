@@ -44,6 +44,17 @@ function showCase(caseData) {
   document.getElementById('mobile').textContent = caseData.owner.mobile;
   document.getElementById('sent').textContent = toPersianDate(caseData.lastUpload);
 
+  // اطلاعات حادثه (از فرم اعلام خسارت بیمه‌گذار)
+  if (caseData.claim) {
+    document.getElementById('car').textContent = caseData.claim.car;
+    document.getElementById('plate').textContent = caseData.claim.plate;
+    document.getElementById('accidentDate').textContent = caseData.claim.accidentDate;
+    document.getElementById('place').textContent = caseData.claim.place;
+    const story = document.getElementById('claimStory');
+    story.appendChild(makeElement('b', '', 'شرح حادثه'));
+    story.appendChild(document.createTextNode(caseData.claim.story));
+  }
+
   const statusBadge = document.getElementById('caseStatus');
   statusBadge.className = 'badge ' + caseData.status;
   statusBadge.textContent = caseData.statusLabel;

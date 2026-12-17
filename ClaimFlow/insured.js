@@ -1,9 +1,13 @@
 // =====================================================================
 // فایل insured.js — پیشخوان بیمه‌گذار (insured-home.html)
 // ---------------------------------------------------------------------
-// پرونده کاربر را از سرور می‌گیرد و نشان می‌دهد:
-//   اطلاعات پرونده، نوار مراحل، و جدول هشت مدرک با وضعیت هر کدام.
-// اگر مدرکی رد شده باشد، دلیل ردش در جدول می‌آید.
+// پرونده کاربر را از سرور می‌گیرد و نشان می‌دهد. همه تصمیم‌ها در سرور گرفته می‌شود
+// (بخش view در جواب /api/my-case):
+//   view.stage      کدام مرحله نوار مراحل الان است
+//   view.message    جمله زیر عنوان
+//   view.action     دکمه اصلی (متن و آدرس)، یا null
+//   view.countText  شمارنده بالای جدول، و view.hint جمله پایین جدول
+// این فایل فقط همان‌ها را در صفحه می‌گذارد.
 // =====================================================================
 
 
@@ -25,58 +29,65 @@ async function loadInsuredPage() {
   }
 
   showCaseInfo(caseData);
-  showSteps(caseData.status);
+  showSteps(caseData.view);
   showDocumentsTable(caseData.documents);
-  showUploadButton(caseData);
 }
 
 
-// اطلاعات بالای صفحه: کد رهگیری، تاریخ، خودرو، وضعیت
+// اطلاعات پرونده و حادثه
 function showCaseInfo(caseData) {
+  document.getElementById('pageSub').textContent = caseData.view.message;
   document.getElementById('tracking').textContent = caseData.tracking;
-  document.getElementById('created').textContent = toPersianDate(caseData.createdAt);
   document.getElementById('car').textContent = caseData.car;
 
   const statusBadge = document.getElementById('caseStatus');
   statusBadge.className = 'badge ' + caseData.status;   // رنگ برچسب از روی وضعیت
   statusBadge.textContent = caseData.statusLabel;
 
-  // جمله زیر عنوان
-  const subtitle = document.getElementById('pageSub');
-  if (caseData.status === 'ok') {
-    subtitle.textContent = 'همه مدارک شما تأیید شد. پرونده برای پرداخت خسارت آماده است.';
-  } else if (caseData.status === 'wait') {
-    subtitle.textContent = 'مدارک شما رسیده و منتظر بررسی مدیر است. نتیجه همین‌جا نشان داده می‌شود.';
-  } else if (caseData.status === 'draft') {
-    subtitle.textContent = 'بارگذاری مدارک را شروع کرده‌اید. ادامه دهید و در آخر «ارسال برای بررسی» را بزنید.';
-  } else if (caseData.status === 'no') {
-    subtitle.textContent = 'بعضی مدارک رد شده‌اند. دلیل هر کدام در جدول آمده است؛ آن‌ها را دوباره بارگذاری کنید.';
+  // اطلاعات اعلام خسارت (اگر اعلام شده باشد)
+  if (caseData.claim) {
+    document.getElementById('plate').textContent = caseData.claim.plate;
+    document.getElementById('accidentDate').textContent = caseData.claim.accidentDate;
+
+    const story = document.getElementById('claimStory');
+    story.textContent = '';
+    story.appendChild(makeElement('b', '', 'محل و شرح حادثه'));
+    story.appendChild(document.createTextNode(caseData.claim.place + ' — ' + caseData.claim.story));
+    story.hidden = false;
+
+    // تا پیش از فرستادن مدارک، اطلاعات خسارت قابل اصلاح است
+    document.getElementById('editClaim').hidden = !caseData.claimEditable;
   }
 }
 
 
-// نوار مراحل: اعلام خسارت ← بارگذاری مدارک ← بررسی مدیر ← اعلام نتیجه
-// مرحله‌های تمام‌شده تیک می‌خورند و مرحله فعلی آبی می‌شود.
-function showSteps(status) {
-  // شماره مرحله فعلی (از صفر شروع می‌شود)
-  let currentStep = 1;                 // بارگذاری مدارک
-  if (status === 'wait') {
-    currentStep = 2;                   // بررسی مدیر
-  }
-  if (status === 'ok') {
-    currentStep = 4;                   // همه مراحل تمام شده
-  }
-
+// نوار مراحل: مرحله‌های قبل از view.stage تیک می‌خورند و خود view.stage آبی می‌شود
+function showSteps(view) {
   const steps = document.querySelectorAll('.steps li');
   for (let i = 0; i < steps.length; i++) {
-    if (i < currentStep) {
+    if (i < view.stage) {
       steps[i].className = 'step-done';
-    } else if (i === currentStep) {
+    } else if (i === view.stage) {
       steps[i].className = 'step-now';
     } else {
       steps[i].className = '';
     }
   }
+
+  // دکمه اصلی صفحه
+  const button = document.getElementById('mainAction');
+  if (view.action) {
+    button.textContent = view.action.text;
+    button.href = view.action.href;
+    button.hidden = false;
+  }
+
+  // شمارنده بالای جدول و جمله پایین جدول
+  const pill = document.getElementById('docCount');
+  pill.textContent = view.countText;
+  pill.className = view.countOk ? 'count-pill ok' : 'count-pill';
+  pill.hidden = false;
+  document.getElementById('docHint').textContent = view.hint;
 }
 
 
@@ -124,74 +135,6 @@ function showDocumentsTable(documents) {
     row.appendChild(noteCell);
 
     tableBody.appendChild(row);
-  }
-
-  showDocumentsCount(documents);
-}
-
-
-// شمارنده بالای جدول و جمله پایین جدول
-// مثلاً: «۲ از ۸ مدرک تأیید شده» یا «۸ از ۸ مدرک فرستاده شده»
-function showDocumentsCount(documents) {
-  let sent = 0;        // مدرک‌هایی که فرستاده شده‌اند (هر وضعیتی جز «بارگذاری نشده»)
-  let approved = 0;    // مدرک‌هایی که مدیر تأیید کرده
-  let rejected = 0;    // مدرک‌هایی که مدیر رد کرده
-
-  for (const doc of documents) {
-    if (doc.status !== 'none') sent++;
-    if (doc.status === 'ok') approved++;
-    if (doc.status === 'no') rejected++;
-  }
-
-  const total = toPersianDigits(documents.length);
-  const pill = document.getElementById('docCount');
-  const hint = document.getElementById('docHint');
-
-  if (approved > 0) {
-    pill.textContent = toPersianDigits(approved) + ' از ' + total + ' مدرک تأیید شده';
-    pill.className = 'count-pill ok';
-  } else {
-    pill.textContent = toPersianDigits(sent) + ' از ' + total + ' مدرک فرستاده شده';
-    pill.className = 'count-pill';
-  }
-  pill.hidden = false;
-
-  if (rejected > 0) {
-    hint.textContent = 'دلیل رد هر مدرک در جدول آمده است. فقط همان مدرک‌ها را دوباره بفرستید.';
-  } else if (sent < documents.length) {
-    hint.textContent = 'برای تکمیل پرونده، همه مدارک بالا را بارگذاری کنید.';
-  } else if (approved === documents.length) {
-    hint.textContent = 'همه مدارک تأیید شده است.';
-  } else {
-    hint.textContent = 'همه مدارک فرستاده شده و منتظر بررسی مدیر است.';
-  }
-}
-
-
-// دکمه «بارگذاری مدارک» فقط وقتی نشان داده می‌شود که مدرکی برای فرستادن مانده باشد
-function showUploadButton(caseData) {
-  let somethingToUpload = false;
-  let somethingRejected = false;
-
-  for (const doc of caseData.documents) {
-    if (doc.status === 'none' || doc.status === 'no') {
-      somethingToUpload = true;
-    }
-    if (doc.status === 'no') {
-      somethingRejected = true;
-    }
-  }
-
-  const button = document.getElementById('uploadAction');
-  if (somethingToUpload) {
-    button.hidden = false;
-    if (caseData.status === 'draft') {
-      button.textContent = 'ادامه بارگذاری مدارک ←';
-    } else if (somethingRejected) {
-      button.textContent = 'بارگذاری دوباره مدارک ردشده ←';
-    } else {
-      button.textContent = 'بارگذاری مدارک ←';
-    }
   }
 }
 

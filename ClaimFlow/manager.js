@@ -6,14 +6,7 @@
 // =====================================================================
 
 
-// متن فارسی وضعیت هر پرونده
-const CASE_STATUS_FA = {
-  wait: 'منتظر بررسی',
-  ok: 'تأیید شد',
-  no: 'نیاز به اصلاح',
-  none: 'ناقص',
-  draft: 'در حال اصلاح'
-};
+// متن فارسی وضعیت هر پرونده را خود سرور می‌فرستد (statusLabel)
 
 
 async function loadManagerPage() {
@@ -47,7 +40,7 @@ function showCasesTable(cases) {
   if (cases.length === 0) {
     const row = makeElement('tr');
     const cell = makeElement('td', 'empty', 'هنوز پرونده‌ای با مدارک ارسال‌شده نیست.');
-    cell.colSpan = 6;   // این خانه کل عرض جدول را بگیرد
+    cell.colSpan = 7;   // این خانه کل عرض جدول را بگیرد
     row.appendChild(cell);
     tableBody.appendChild(row);
     return;
@@ -59,10 +52,11 @@ function showCasesTable(cases) {
     row.appendChild(makeElement('td', 'ltr', item.tracking));
     row.appendChild(makeElement('td', '', item.owner.name));
     row.appendChild(makeElement('td', 'ltr', item.owner.mobile));
+    row.appendChild(makeElement('td', '', item.car));
     row.appendChild(makeElement('td', '', toPersianDate(item.lastUpload)));
 
     const statusCell = makeElement('td');
-    statusCell.appendChild(makeElement('span', 'badge ' + item.status, CASE_STATUS_FA[item.status]));
+    statusCell.appendChild(makeElement('span', 'badge ' + item.status, item.statusLabel));
     row.appendChild(statusCell);
 
     // دکمه: اگر منتظر بررسی است «بررسی»، وگرنه «مشاهده»

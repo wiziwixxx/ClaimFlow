@@ -1550,3 +1550,48 @@ td.reason { max-width: 280px; }
   .upload-preview { min-height: 180px; }
   .wstep { width: 72px; font-size: 10.5px; }
 }
+
+/* صفحه اعلام خسارت */
+.container.narrow { max-width: 820px; }
+.claim-form { display: grid; gap: 16px; }
+.claim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field { display: grid; gap: 6px; }
+.field span { color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(82, 143, 225, .30);
+  border-radius: 12px;
+  background: rgba(3, 12, 28, .6);
+  color: var(--ink);
+  outline: none;
+  resize: vertical;
+}
+.field input:focus,
+.field textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(22, 119, 255, .18); }
+.field input::placeholder,
+.field textarea::placeholder { color: #5f7593; }
+.claim-actions { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.claim-actions .btn[disabled] { opacity: .6; cursor: wait; }
+[data-theme="light"] .field input,
+[data-theme="light"] .field textarea { background: #fff; border-color: #cfdcec; color: #0f2540; }
+[data-theme="light"] .field input::placeholder,
+[data-theme="light"] .field textarea::placeholder { color: #93a5bd; }
+
+/* اطلاعات حادثه در پیشخوان و صفحه بررسی */
+.claim-story { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--card-2); color: var(--ink); font-size: 14px; }
+.claim-story b { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.case-info.five { grid-template-columns: repeat(5, 1fr); }
+.card-head .link-btn { font-size: 13px; }
+.steps-action { margin-top: 18px; display: flex; justify-content: center; }
+@media (max-width: 760px) {
+  .claim-grid { grid-template-columns: 1fr; }
+  .case-info.five { grid-template-columns: 1fr 1fr; }
+  .claim-actions .btn { flex: 1; text-align: center; }
+}
+[data-theme="light"] .claim-story { background: #f3f7fc; color: #0f2540; }
+.badge.claim { color: var(--cyan); background: rgba(56, 165, 255, .13); }
+.badge.claim::before { content: "!"; background: var(--cyan); }
+[data-theme="light"] .badge.claim { color: #075fe8; background: #e7f1ff; }
+.sub-title { margin: 18px 0 10px; font-size: 15px; }

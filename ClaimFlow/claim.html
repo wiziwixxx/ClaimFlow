@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030712" />
+  <script src="theme.js?v=8"></script>
+  <title>اعلام خسارت | ClaimFlow</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="api.js?v=12" defer></script>
+  <script src="common.js?v=12" defer></script>
+  <link rel="stylesheet" href="app.css?v=15" />
+  <script src="claim.js?v=1" defer></script>
+</head>
+
+<body data-role="insured">
+
+  <!-- سربرگ -->
+  <header class="topbar">
+    <a class="topbar-brand" href="insured-home.html">
+      <img src="assets/logo-mark.svg" alt="" />
+      <span>
+        <b class="word">Claim<i>Flow</i></b>
+        <small>سامانه رسیدگی به خسارت بیمه خودرو</small>
+      </span>
+    </a>
+    <div class="topbar-user">
+      <button class="theme-toggle" type="button" aria-label="تغییر تم روشن و تیره" title="تم روشن / تیره"><span class="sun">☀</span><span class="moon">☾</span></button>
+      <span class="user-name" data-user-name></span>
+      <span class="role-tag">بیمه‌گذار</span>
+      <a class="btn ghost small" href="login.html" data-logout>خروج</a>
+    </div>
+  </header>
+
+  <main class="container narrow">
+
+    <h1 class="page-title">اعلام خسارت</h1>
+    <p class="page-sub" id="claimSub">اطلاعات حادثه را وارد کنید. بعد از ثبت، بارگذاری مدارک باز می‌شود.</p>
+
+    <!--
+      فرم ساده است: همه چک‌ها (پلاک، تاریخ، طول متن‌ها) در سرور انجام می‌شود
+      و اگر چیزی اشکال داشته باشد، پیام سرور زیر فرم نشان داده می‌شود.
+    -->
+    <form class="card claim-form" id="claimForm" novalidate>
+
+      <div class="claim-grid">
+        <label class="field">
+          <span>خودرو (نام و مدل)</span>
+          <input name="car" id="car" type="text" maxlength="40" placeholder="مثلاً پژو ۲۰۶ تیپ ۵" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span>پلاک</span>
+          <input name="plate" id="plate" type="text" maxlength="30" placeholder="۱۲ ب ۳۴۵ ایران ۶۷" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span>تاریخ حادثه</span>
+          <input name="accidentDate" id="accidentDate" type="text" maxlength="12" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۰" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span>محل حادثه</span>
+          <input name="place" id="place" type="text" maxlength="120" placeholder="شهر، خیابان یا بزرگراه" autocomplete="off" />
+        </label>
+      </div>
+
+      <label class="field">
+        <span>حادثه چطور اتفاق افتاد؟</span>
+        <textarea name="story" id="story" rows="4" maxlength="600" placeholder="در یکی دو جمله بنویسید؛ مثلاً: پشت چراغ قرمز ایستاده بودم که خودروی پشتی به سپر عقب برخورد کرد."></textarea>
+      </label>
+
+      <p class="form-error" id="claimError" role="alert"></p>
+
+      <div class="claim-actions">
+        <a class="btn ghost" href="insured-home.html">انصراف</a>
+        <button class="btn" type="submit" id="claimSubmit">ثبت و رفتن به بارگذاری مدارک ←</button>
+      </div>
+    </form>
+
+    <p class="note">کد رهگیری پرونده شما: <b class="ltr" id="tracking">…</b></p>
+
+  </main>
+
+  <footer class="footer">ClaimFlow · پروژه درس مهندسی نرم‌افزار · Team ClaimFlow</footer>
+
+</body>
+</html>
