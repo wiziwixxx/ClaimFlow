@@ -19,6 +19,7 @@
 #   POST /api/logout                         خروج
 #   GET  /api/me                             «چه کسی وارد شده؟»
 #   GET  /api/my-case                        پرونده بیمه‌گذار (با مرحله، پیام‌ها و دکمه‌ای که باید دیده شود)
+#   GET  /api/claim-form                     فهرست‌های فرم اعلام خسارت (حروف پلاک، ماه‌ها، سال‌ها، تاریخ امروز)
 #   POST /api/my-case/claim                  اعلام خسارت (خودرو، پلاک، تاریخ و محل حادثه، شرح)
 #   POST /api/my-case/documents/<نوع مدرک>     بارگذاری یک مدرک (پیش‌نویس)
 #   POST /api/my-case/submit                 ارسال مدارک بارگذاری‌شده برای بررسی
@@ -321,6 +322,56 @@ def clean_text(value):
     return text.replace('ي', 'ی').replace('ك', 'ک')
 
 
+# حروفی که روی پلاک خودروهای شخصی و عمومی ایران می‌آید
+PLATE_LETTERS = ['الف', 'ب', 'پ', 'ت', 'ث', 'ج', 'د', 'ز', 'س', 'ش', 'ص', 'ط',
+                 'ع', 'ف', 'ق', 'ک', 'گ', 'ل', 'م', 'ن', 'و', 'ه', 'ی', 'ژ']
+
+MONTH_NAMES = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+               'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
+
+
+def gregorian_to_jalali(g_year, g_month, g_day):
+    """تاریخ میلادی را به شمسی تبدیل می‌کند (روش استاندارد). خروجی: (سال، ماه، روز)"""
+    days_before_month = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+    year2 = g_year + 1 if g_month > 2 else g_year
+    days = (355666 + 365 * g_year + (year2 + 3) // 4 - (year2 + 99) // 100 + (year2 + 399) // 400
+            + g_day + days_before_month[g_month - 1])
+    j_year = -1595 + 33 * (days // 12053)
+    days %= 12053
+    j_year += 4 * (days // 1461)
+    days %= 1461
+    if days > 365:
+        j_year += (days - 1) // 365
+        days = (days - 1) % 365
+    if days < 186:
+        return j_year, 1 + days // 31, 1 + days % 31
+    return j_year, 7 + (days - 186) // 30, 1 + (days - 186) % 30
+
+
+def today_jalali():
+    """تاریخ امروز به شمسی، به وقت تهران (ساعت سرور هر چه باشد، ۳:۳۰ جلوتر از گرینویچ)."""
+    now = time.gmtime(time.time() + 3.5 * 3600)
+    return gregorian_to_jalali(now.tm_year, now.tm_mon, now.tm_mday)
+
+
+def claim_form_options():
+    """
+    هرچه فرم اعلام خسارت برای ساختن فهرست‌های کشویی لازم دارد. صفحه خودش چیزی حساب نمی‌کند.
+      plateLetters : حروف پلاک
+      months       : نام ماه‌ها با شماره‌شان
+      years        : سال امسال و پارسال (حادثه نباید بیشتر از یک سال پیش باشد)
+      today        : امروز، برای اینکه فرم از اول روی امروز باشد
+    """
+    year, month, day = today_jalali()
+    return {
+        'plateLetters': PLATE_LETTERS,
+        'months': [{'value': i + 1, 'name': MONTH_NAMES[i]} for i in range(12)],
+        'years': [year, year - 1],
+        'days': list(range(1, 32)),
+        'today': {'year': year, 'month': month, 'day': day},
+    }
+
+
 def jalali_to_gregorian(year, month, day):
     """تاریخ شمسی را به میلادی تبدیل می‌کند (روش استاندارد). خروجی: (سال، ماه، روز)"""
     year += 1595
@@ -361,29 +412,69 @@ def check_accident_date(text):
     year, month, day = (int(part) for part in parts)
     if year < 100:
         year += 1400                      # «۰۵/۰۹/۲۰» یعنی ۱۴۰۵
-    if not (1300 <= year <= 1500 and 1 <= month <= 12 and 1 <= day <= (31 if month <= 6 else 30)):
+    if not (1300 <= year <= 1500 and 1 <= month <= 12 and day >= 1):
         raise UserError(400, 'تاریخ حادثه درست نیست. مثال درست: ۱۴۰۵/۰۹/۲۰')
+    month_length = 31 if month <= 6 else 30
+    if day > month_length:
+        raise UserError(400, MONTH_NAMES[month - 1] + ' ' + to_persian_digits(month_length) +
+                        ' روز دارد؛ روز حادثه را درست انتخاب کنید.')
 
-    g_year, g_month, g_day = jalali_to_gregorian(year, month, day)
-    accident_time = time.mktime((g_year, g_month, g_day, 0, 0, 0, 0, 0, -1))
-    if accident_time > time.time():
+    # مقایسه با امروزِ تهران: تاریخ‌های شمسی را می‌شود مثل عدد (سال، ماه، روز) مقایسه کرد
+    today = today_jalali()
+    if (year, month, day) > today:
         raise UserError(400, 'تاریخ حادثه نمی‌تواند در آینده باشد.')
-    if accident_time < time.time() - 365 * 24 * 3600:
+    if (year, month, day) < (today[0] - 1, today[1], today[2]):
         raise UserError(400, 'حادثه بیشتر از یک سال پیش بوده است؛ برای این پرونده به شعبه بیمه مراجعه کنید.')
     return to_persian_digits('%04d/%02d/%02d' % (year, month, day))
 
 
-def check_plate(text):
+def check_plate_parts(first, letter, middle, city):
     """
-    پلاک ایرانی: دو رقم، یک حرف، سه رقم، و دو رقم کد شهر. مثل «۱۲ ب ۳۴۵ ایران ۶۷».
-    فاصله و کلمه «ایران» و خط تیره اختیاری است. خروجی همیشه یک شکل دارد.
+    پلاک ایرانی چهار بخش دارد: دو رقم، یک حرف، سه رقم، و دو رقم کد شهر (کنار کلمه «ایران»).
+    هر بخش جدا چک می‌شود تا پیام خطا دقیق بگوید کدام بخش اشکال دارد.
+    خروجی: پلاک به شکل «۱۲ ب ۳۴۵ ایران ۶۷».
     """
-    text = to_english_digits(clean_text(text)).replace('ایران', ' ').replace('-', ' ')
-    found = re.fullmatch(r'(\d{2})\s*([آ-ی])\s*(\d{3})\s*(\d{2})', ' '.join(text.split()))
-    if not found:
-        raise UserError(400, 'پلاک را مثل «۱۲ ب ۳۴۵ ایران ۶۷» بنویسید: دو رقم، یک حرف، سه رقم و دو رقم کد شهر.')
-    first, letter, middle, city = found.groups()
+    first = to_english_digits(clean_text(first))
+    middle = to_english_digits(clean_text(middle))
+    city = to_english_digits(clean_text(city))
+    letter = clean_text(letter)
+
+    if not re.fullmatch(r'[1-9]\d', first):
+        raise UserError(400, 'دو رقم اول پلاک را کامل وارد کنید (مثلاً ۱۲).')
+    if letter not in PLATE_LETTERS:
+        raise UserError(400, 'حرف پلاک را از فهرست انتخاب کنید.')
+    if not re.fullmatch(r'[1-9]\d\d', middle):
+        raise UserError(400, 'سه رقم وسط پلاک را کامل وارد کنید (مثلاً ۳۴۵).')
+    if not re.fullmatch(r'[1-9]\d', city):
+        raise UserError(400, 'کد شهر پلاک (دو رقم کنار «ایران») را وارد کنید (مثلاً ۶۷).')
     return to_persian_digits(first + ' ' + letter + ' ' + middle + ' ایران ' + city)
+
+
+def check_plate(text):
+    """پلاک نوشته‌شده در یک خط، مثل «۱۲ ب ۳۴۵ ایران ۶۷» یا «12ب345-67»؛ بخش‌هایش جدا و چک می‌شود."""
+    text = to_english_digits(clean_text(text)).replace('ایران', ' ').replace('-', ' ')
+    found = re.fullmatch(r'(\d{2})\s*(الف|[آ-ی])\s*(\d{3})\s*(\d{2})', ' '.join(text.split()))
+    if not found:
+        raise UserError(400, 'پلاک را کامل وارد کنید: دو رقم، حرف، سه رقم و کد شهر.')
+    return check_plate_parts(*found.groups())
+
+
+def split_plate(plate):
+    """پلاک ذخیره‌شده را برای پر کردن دوباره فرم به چهار بخش برمی‌گرداند."""
+    if not plate:
+        return None
+    parts = to_english_digits(plate).replace('ایران', ' ').split()
+    if len(parts) != 4:
+        return None
+    return {'first': parts[0], 'letter': parts[1], 'middle': parts[2], 'city': parts[3]}
+
+
+def split_date(text):
+    """تاریخ ذخیره‌شده (۱۴۰۵/۰۹/۲۰) را برای پر کردن دوباره فرم به سال و ماه و روز عددی برمی‌گرداند."""
+    if not text:
+        return None
+    parts = to_english_digits(text).split('/')
+    return {'year': int(parts[0]), 'month': int(parts[1]), 'day': int(parts[2])}
 
 
 def claim_is_editable(documents):
@@ -466,7 +557,9 @@ def case_to_dict(db, case_row, include_owner=False):
         'claim': {
             'car': case_row['car'],
             'plate': case_row['plate'],
+            'plateParts': split_plate(case_row['plate']),         # برای پر کردن دوباره فرم
             'accidentDate': case_row['accident_date'],
+            'dateParts': split_date(case_row['accident_date']),   # برای پر کردن دوباره فرم
             'place': case_row['accident_place'],
             'story': case_row['accident_story'],
             'declaredAt': case_row['declared_at'],
@@ -649,6 +742,8 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.who_am_i()
             elif method == 'GET' and path == '/api/my-case':
                 self.my_case()
+            elif method == 'GET' and path == '/api/claim-form':
+                self.send_json(200, {'ok': True, 'options': claim_form_options()})
             elif method == 'POST' and path == '/api/my-case/claim':
                 self.save_claim()
             elif method == 'POST' and path == '/api/my-case/documents':
@@ -865,8 +960,19 @@ class RequestHandler(BaseHTTPRequestHandler):
 
         if not 2 <= len(car) <= 40:
             raise UserError(400, 'نام و مدل خودرو را بنویسید (مثلاً پژو ۲۰۶ تیپ ۵).')
-        plate = check_plate(data.get('plate'))
-        accident_date = check_accident_date(data.get('accidentDate'))
+        # پلاک: یا چهار بخش جدا (فرم سایت)، یا یک خط متن
+        if 'plateFirst' in data:
+            plate = check_plate_parts(data.get('plateFirst'), data.get('plateLetter'),
+                                      data.get('plateMiddle'), data.get('plateCity'))
+        else:
+            plate = check_plate(data.get('plate'))
+
+        # تاریخ: یا سال و ماه و روز جدا (فهرست‌های کشویی سایت)، یا یک خط متن
+        if 'accidentYear' in data:
+            accident_date = check_accident_date('%s/%s/%s' % (data.get('accidentYear'), data.get('accidentMonth'),
+                                                              data.get('accidentDay')))
+        else:
+            accident_date = check_accident_date(data.get('accidentDate'))
         if not 5 <= len(place) <= 120:
             raise UserError(400, 'محل حادثه را بنویسید (شهر و خیابان).')
         if not 10 <= len(story) <= 600:

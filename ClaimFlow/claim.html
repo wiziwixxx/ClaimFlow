@@ -10,8 +10,8 @@
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script src="api.js?v=12" defer></script>
   <script src="common.js?v=12" defer></script>
-  <link rel="stylesheet" href="app.css?v=15" />
-  <script src="claim.js?v=1" defer></script>
+  <link rel="stylesheet" href="app.css?v=17" />
+  <script src="claim.js?v=2" defer></script>
 </head>
 
 <body data-role="insured">
@@ -50,20 +50,35 @@
           <input name="car" id="car" type="text" maxlength="40" placeholder="مثلاً پژو ۲۰۶ تیپ ۵" autocomplete="off" />
         </label>
 
-        <label class="field">
-          <span>پلاک</span>
-          <input name="plate" id="plate" type="text" maxlength="30" placeholder="۱۲ ب ۳۴۵ ایران ۶۷" autocomplete="off" />
-        </label>
-
-        <label class="field">
+        <div class="field">
           <span>تاریخ حادثه</span>
-          <input name="accidentDate" id="accidentDate" type="text" maxlength="12" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۰" autocomplete="off" />
-        </label>
+          <!-- سه فهرست کشویی؛ گزینه‌ها و تاریخ امروز را سرور می‌دهد (/api/claim-form) -->
+          <div class="date-pick">
+            <select id="accidentDay" aria-label="روز"></select>
+            <select id="accidentMonth" aria-label="ماه"></select>
+            <select id="accidentYear" aria-label="سال"></select>
+          </div>
+        </div>
 
         <label class="field">
           <span>محل حادثه</span>
           <input name="place" id="place" type="text" maxlength="120" placeholder="شهر، خیابان یا بزرگراه" autocomplete="off" />
         </label>
+      </div>
+
+      <div class="field">
+        <span>پلاک خودرو</span>
+        <!-- شکل پلاک واقعی ایران: از چپ به راست دو رقم، حرف، سه رقم، و کد شهر کنار «ایران» -->
+        <div class="plate" dir="ltr">
+          <div class="plate-flag"><i></i><b>I.R.<br>IRAN</b></div>
+          <input id="plateFirst" class="plate-num" inputmode="numeric" maxlength="2" placeholder="۱۲" aria-label="دو رقم اول پلاک" autocomplete="off" />
+          <select id="plateLetter" class="plate-letter" aria-label="حرف پلاک"></select>
+          <input id="plateMiddle" class="plate-num wide" inputmode="numeric" maxlength="3" placeholder="۳۴۵" aria-label="سه رقم وسط پلاک" autocomplete="off" />
+          <div class="plate-city">
+            <small>ایران</small>
+            <input id="plateCity" class="plate-num" inputmode="numeric" maxlength="2" placeholder="۶۷" aria-label="کد شهر پلاک" autocomplete="off" />
+          </div>
+        </div>
       </div>
 
       <label class="field">
