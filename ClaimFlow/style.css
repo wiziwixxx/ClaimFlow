@@ -1284,6 +1284,10 @@ input[aria-invalid="true"] {
   font-size: 13px;
 }
 
+/* لینک «قوانین استفاده از سامانه» کنار تیک ثبت‌نام */
+.remember.terms a { color: #5baaff; font-weight: 700; }
+[data-theme="light"] .remember.terms a { color: #0b63e5; }
+
 [data-theme="light"] .brand-word { color: #102b46; }
 [data-theme="light"] .brand-word b { color: #0b63e5; }
 [data-theme="light"] .brand .brand-caption { color: #5d6f86; }
