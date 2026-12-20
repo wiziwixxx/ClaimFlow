@@ -13,7 +13,7 @@
 
 // متن فارسی وضعیت هر مدرک
 const DOCUMENT_STATUS_FA = {
-  none: 'بارگذاری نشده',
+  none: 'بارگذاری نشده است',
   wait: 'منتظر بررسی',
   ok: 'تأیید شد',
   no: 'رد شد',
@@ -84,7 +84,7 @@ function showWelcomeBox(user) {
 
   const texts = makeElement('div');
   texts.appendChild(makeElement('b', '', user.name + '، خوش آمدید!'));
-  texts.appendChild(makeElement('span', '', 'شما به‌عنوان ' + ROLE_NAME_FA[user.role] + ' وارد شدید.'));
+  texts.appendChild(makeElement('span', '', 'شما به‌عنوان ' + ROLE_NAME_FA[user.role] + ' وارد شده‌اید.'));
   box.appendChild(texts);
 
   const closeButton = makeElement('button', '', '×');

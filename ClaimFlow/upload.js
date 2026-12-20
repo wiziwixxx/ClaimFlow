@@ -236,14 +236,14 @@ function drawSamplePart(body, doc) {
   body.appendChild(sample);
 
   const side = makeElement('div', 'sample-side');
-  side.appendChild(makeElement('h3', '', 'عکس شما باید این‌طور باشد:'));
+  side.appendChild(makeElement('h3', '', 'تصویر مدرک باید دارای ویژگی‌های زیر باشد:'));
   const list = makeElement('ul', 'tips');
   for (const tip of DOCUMENT_TIPS[doc.type] || []) {
     list.appendChild(makeElement('li', '', tip));
   }
   side.appendChild(list);
 
-  const understood = makeElement('button', 'btn', 'متوجه شدم، عکس خودم را می‌گذارم ←');
+  const understood = makeElement('button', 'btn', 'متوجه شدم، تصویر مدرک را بارگذاری می‌کنم ←');
   understood.type = 'button';
   understood.addEventListener('click', function () {
     sampleSeen[doc.type] = true;

@@ -269,7 +269,7 @@ def get_case_status(documents):
     if 'no' in statuses:
         return 'no', 'نیاز به اصلاح مدارک'       # حداقل یک مدرک رد شده
     if 'none' in statuses:
-        return 'none', 'منتظر بارگذاری مدارک'    # هنوز همه فرستاده نشده
+        return 'none', 'در انتظار بارگذاری مدارک'    # هنوز همه فرستاده نشده
     if 'wait' in statuses:
         return 'wait', 'منتظر بررسی مدیر'        # فرستاده شده، مدیر هنوز بررسی نکرده
     return 'ok', 'تأیید شد'                      # همه تأیید شده‌اند
@@ -524,7 +524,7 @@ def make_insured_view(case_row, documents, status_code):
     elif rejected:
         hint = 'دلیل رد هر مدرک در جدول آمده است. فقط همان مدرک‌ها را دوباره بفرستید.'
     elif sent < total:
-        hint = 'برای تکمیل پرونده، همه مدارک بالا را بارگذاری کنید.'
+        hint = 'برای تکمیل پرونده، لطفاً تمام مدارک موردنیاز را بارگذاری کنید.'
     elif approved == total:
         hint = 'همه مدارک تأیید شده است.'
     else:
