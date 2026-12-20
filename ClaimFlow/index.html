@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="app.css?v=17" />
-  <link rel="stylesheet" href="landing.css?v=2" />
+  <link rel="stylesheet" href="landing.css?v=3" />
   <script src="api.js?v=12" defer></script>
   <script src="landing.js?v=1" defer></script>
 </head>
@@ -27,6 +27,7 @@
       </span>
     </a>
     <nav class="land-nav" aria-label="بخش‌های صفحه">
+      <a href="#parts">بخش‌ها</a>
       <a href="#how">چطور کار می‌کند</a>
       <a href="#docs">مدارک لازم</a>
       <a href="#features">ویژگی‌ها</a>
@@ -119,6 +120,40 @@
       <div><b>۰</b><span>مراجعه حضوری برای مدارک</span></div>
       <div><b>۱۰ مگ</b><span>حداکثر حجم هر فایل</span></div>
       <div><b>۲</b><span>نقش: بیمه‌گذار و مدیر</span></div>
+    </section>
+
+    <!-- بخش‌های سامانه: بخش‌های بیمه‌گذار و پنل مدیر کار می‌کنند؛ پشتیبانی بعداً اضافه می‌شود -->
+    <section class="land-section" id="parts">
+      <h2>بخش‌های سامانه</h2>
+      <p class="land-sub">هر بخش را بزنید؛ اگر وارد نشده باشید، اول صفحه ورود باز می‌شود.</p>
+      <div class="part-grid">
+        <a class="part" href="insured-home.html">
+          <span class="part-ico">🏠</span>
+          <h3>پیشخوان بیمه‌گذار</h3>
+          <p>مشخصات شما و بیمه‌نامه، وضعیت پرونده، مراحل و اعلان‌ها</p>
+        </a>
+        <a class="part" href="claim.html">
+          <span class="part-ico">📝</span>
+          <h3>ثبت درخواست خسارت</h3>
+          <p>خودرو، پلاک، تاریخ و محل حادثه و شرح کوتاه آن</p>
+        </a>
+        <a class="part" href="upload.html">
+          <span class="part-ico">📤</span>
+          <h3>بارگذاری مدارک بیمه‌گذار</h3>
+          <p>هشت مدرک، هر کدام با عکس نمونه، مرحله‌به‌مرحله</p>
+        </a>
+        <a class="part" href="manager-home.html">
+          <span class="part-ico">🧑‍💼</span>
+          <h3>پنل مدیریت</h3>
+          <p>فهرست پرونده‌ها و تأیید یا رد هر مدرک با ذکر دلیل</p>
+        </a>
+        <div class="part soon" aria-disabled="true">
+          <span class="part-ico">💬</span>
+          <h3>ارتباط با پشتیبانی</h3>
+          <p>در نسخه‌های بعدی اضافه می‌شود</p>
+          <span class="soon-tag">به‌زودی</span>
+        </div>
+      </div>
     </section>
 
     <!-- مراحل -->

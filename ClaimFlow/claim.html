@@ -10,8 +10,8 @@
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script src="api.js?v=12" defer></script>
   <script src="common.js?v=12" defer></script>
-  <link rel="stylesheet" href="app.css?v=17" />
-  <script src="claim.js?v=2" defer></script>
+  <link rel="stylesheet" href="app.css?v=18" />
+  <script src="claim.js?v=3" defer></script>
 </head>
 
 <body data-role="insured">
@@ -44,12 +44,23 @@
     -->
     <form class="card claim-form" id="claimForm" novalidate>
 
-      <div class="claim-grid">
+      <!-- خودرو: نام و مدل را خود کاربر می‌نویسد؛ نوع و رنگ از فهرست سرور انتخاب می‌شود -->
+      <div class="car-pair">
         <label class="field">
           <span>خودرو (نام و مدل)</span>
           <input name="car" id="car" type="text" maxlength="40" placeholder="مثلاً پژو ۲۰۶ تیپ ۵" autocomplete="off" />
         </label>
+        <label class="field">
+          <span>نوع خودرو</span>
+          <select id="carType" class="pick"></select>
+        </label>
+        <label class="field">
+          <span>رنگ خودرو</span>
+          <select id="carColor" class="pick"></select>
+        </label>
+      </div>
 
+      <div class="claim-grid">
         <div class="field">
           <span>تاریخ حادثه</span>
           <!-- سه فهرست کشویی؛ گزینه‌ها و تاریخ امروز را سرور می‌دهد (/api/claim-form) -->

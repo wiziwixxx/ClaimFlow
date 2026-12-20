@@ -80,6 +80,20 @@
 .sample-strip img { width: 100%; height: auto; border-radius: 18px; display: block; box-shadow: 0 12px 30px rgba(0, 0, 0, .2); }
 .sample-strip figcaption { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13px; }
 
+/* بخش‌های سامانه */
+.part-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.part { position: relative; display: block; padding: 20px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+a.part:hover, a.part:focus-visible { border-color: var(--blue); transform: translateY(-2px); }
+.part-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(22, 119, 255, .12); font-size: 21px; }
+.part h3 { margin: 12px 0 6px; font-size: 16px; }
+.part p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.9; }
+.part.soon { opacity: .62; border-style: dashed; }
+.soon-tag { position: absolute; top: 14px; inset-inline-end: 14px; padding: 2px 10px; border-radius: 999px; background: rgba(245, 185, 74, .16); color: var(--warning); font-size: 12px; font-weight: 700; }
+@media (max-width: 1100px) { .part-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 760px) { .part-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 420px) { .part-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .part { transition: none; } }
+
 .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
 .feat-grid div { padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
 .feat-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgba(22, 119, 255, .12); font-size: 22px; }

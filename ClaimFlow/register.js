@@ -1,7 +1,8 @@
 // =====================================================================
 // فایل register.js — صفحه ثبت‌نام (register.html)
 // ---------------------------------------------------------------------
-// کاربر نقش، نام، کد ملی، موبایل و رمز را وارد می‌کند. مدیرها باید «کد مدیر» هم بدهند
+// کاربر نقش، نام، کد ملی، موبایل و رمز را وارد می‌کند. بیمه‌گذار شماره بیمه‌نامه بدنه را هم می‌دهد
+// و مدیرها باید «کد مدیر» بدهند
 // تا هر کسی نتواند خودش را مدیر ثبت کند.
 // اول شکل اطلاعات را چک می‌کنیم، بعد آن را برای سرور می‌فرستیم.
 // =====================================================================
@@ -19,6 +20,8 @@ const password2Input = document.getElementById('password2');
 const termsCheckbox = document.getElementById('terms');
 const managerCodeInput = document.getElementById('managerCode');
 const managerCodeField = document.getElementById('managerField');
+const policyInput = document.getElementById('policyNumber');
+const policyField = document.getElementById('policyField');
 
 
 function showMessage(text, type) {
@@ -39,11 +42,12 @@ function getSelectedRole() {
 }
 
 
-// وقتی نقش عوض شود: کادر «کد مدیر» فقط برای مدیر نشان داده شود
+// وقتی نقش عوض شود: «کد مدیر» فقط برای مدیر و «شماره بیمه‌نامه» فقط برای بیمه‌گذار نشان داده شود
 const roleButtons = registerForm.querySelectorAll('input[name="role"]');
 for (const roleButton of roleButtons) {
   roleButton.addEventListener('change', function () {
     managerCodeField.hidden = (getSelectedRole() !== 'manager');
+    policyField.hidden = (getSelectedRole() !== 'insured');
   });
 }
 
@@ -58,7 +62,7 @@ mobileInput.addEventListener('input', function () {
 });
 
 // با تایپ دوباره در هر کادر، قرمزی آن برداشته شود
-for (const input of [nameInput, nationalIdInput, mobileInput, passwordInput, password2Input, managerCodeInput]) {
+for (const input of [nameInput, nationalIdInput, mobileInput, policyInput, passwordInput, password2Input, managerCodeInput]) {
   input.addEventListener('input', function () {
     input.removeAttribute('aria-invalid');
   });
@@ -89,6 +93,11 @@ registerForm.addEventListener('submit', async function (event) {
     showFieldError(mobileInput, 'شماره موبایل باید ۱۱ رقم باشد و با 09 شروع شود.');
     return;
   }
+  // شکل دقیق شماره بیمه‌نامه را سرور چک می‌کند؛ اینجا فقط خالی نبودنش
+  if (role === 'insured' && policyInput.value.trim() === '') {
+    showFieldError(policyInput, 'شماره بیمه‌نامه بدنه خودرو را وارد کنید.');
+    return;
+  }
   if (password.length < 6) {
     showFieldError(passwordInput, 'رمز عبور باید حداقل ۶ حرف باشد.');
     return;
@@ -117,6 +126,7 @@ registerForm.addEventListener('submit', async function (event) {
       mobile: mobile,
       password: password,
       role: role,
+      policyNumber: policyInput.value.trim(),
       managerCode: managerCode
     });
 

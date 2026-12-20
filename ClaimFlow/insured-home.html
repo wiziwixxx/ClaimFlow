@@ -10,8 +10,8 @@
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script src="api.js?v=12" defer></script>
   <script src="common.js?v=12" defer></script>
-  <script src="insured.js?v=13" defer></script>
-  <link rel="stylesheet" href="app.css?v=17" />
+  <script src="insured.js?v=14" defer></script>
+  <link rel="stylesheet" href="app.css?v=18" />
 </head>
 
 <body data-role="insured">
@@ -50,18 +50,42 @@
       <div class="steps-action"><a class="btn" id="mainAction" hidden></a></div>
     </section>
 
+    <!-- اعلان‌ها و مشخصات من: هر دو را سرور آماده می‌فرستد (notifications و profile در /api/my-case) -->
+    <div class="dash-two">
+      <section class="card">
+        <div class="card-head"><h2>اعلان‌ها</h2></div>
+        <ul class="notice-list" id="notices">
+          <li class="notice-empty">در حال بارگذاری...</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>مشخصات من و بیمه‌نامه</h2></div>
+        <div class="case-info three">
+          <div><span>بیمه‌گذار</span><b id="profileName">…</b></div>
+          <div><span>کد ملی</span><b id="profileNationalId">…</b></div>
+          <div><span>شماره موبایل</span><b id="profileMobile">…</b></div>
+          <div><span>وضعیت حساب</span><b><span class="badge ok" id="profileStatus">…</span></b></div>
+          <div><span>شماره بیمه‌نامه</span><b class="ltr" id="profilePolicy">…</b></div>
+          <div><span>نوع بیمه</span><b id="profileInsurance">…</b></div>
+        </div>
+        <p class="profile-note">عضو از <span id="profileSince">…</span> · خودروی بیمه‌شده در کارت «پرونده خسارت» آمده است.</p>
+      </section>
+    </div>
+
     <!-- خلاصه پرونده -->
     <section class="card">
       <div class="card-head">
         <h2>پرونده خسارت</h2>
         <a class="link-btn" href="claim.html" id="editClaim" hidden>اصلاح اطلاعات خسارت</a>
       </div>
-      <div class="case-info five">
+      <div class="case-info three">
         <div><span>کد رهگیری</span><b class="ltr" id="tracking">…</b></div>
-        <div><span>خودرو</span><b id="car">…</b></div>
-        <div><span>پلاک</span><b id="plate">—</b></div>
-        <div><span>تاریخ حادثه</span><b id="accidentDate">—</b></div>
         <div><span>وضعیت پرونده</span><b><span class="badge none" id="caseStatus">…</span></b></div>
+        <div><span>تاریخ حادثه</span><b id="accidentDate">—</b></div>
+        <div><span>خودرو</span><b id="car">…</b></div>
+        <div><span>نوع و رنگ خودرو</span><b id="carKind">—</b></div>
+        <div><span>پلاک</span><b id="plate">—</b></div>
       </div>
       <p class="claim-story" id="claimStory" hidden></p>
     </section>

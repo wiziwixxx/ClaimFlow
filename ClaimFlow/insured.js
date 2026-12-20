@@ -19,9 +19,10 @@ async function loadInsuredPage() {
   }
 
   // گرفتن پرونده از سرور
+  let answer;
   let caseData;
   try {
-    const answer = await sendToServer('/api/my-case');
+    answer = await sendToServer('/api/my-case');
     caseData = answer.case;
   } catch (error) {
     showPageError(error.message);
@@ -31,6 +32,33 @@ async function loadInsuredPage() {
   showCaseInfo(caseData);
   showSteps(caseData.view);
   showDocumentsTable(caseData.documents);
+  showProfile(answer.profile);
+  showNotifications(answer.notifications);
+}
+
+
+// کارت «مشخصات من و بیمه‌نامه»: متن‌ها آماده از سرور می‌آید
+function showProfile(profile) {
+  document.getElementById('profileName').textContent = profile.name;
+  document.getElementById('profileNationalId').textContent = profile.nationalId;
+  document.getElementById('profileMobile').textContent = profile.mobile;
+  document.getElementById('profileStatus').textContent = profile.accountStatus;
+  document.getElementById('profilePolicy').textContent = profile.policyNumber;
+  document.getElementById('profileInsurance').textContent = profile.insuranceType;
+  document.getElementById('profileSince').textContent = profile.memberSince;
+}
+
+
+// اعلان‌ها: تازه‌ترین اول؛ رنگ هر اعلان از kind می‌آید (info، ok، no)
+function showNotifications(notifications) {
+  const list = document.getElementById('notices');
+  list.textContent = '';
+  for (const notice of notifications) {
+    const item = makeElement('li', 'notice ' + notice.kind);
+    item.appendChild(makeElement('p', '', notice.text));
+    item.appendChild(makeElement('time', '', notice.timeText));
+    list.appendChild(item);
+  }
 }
 
 
@@ -47,6 +75,9 @@ function showCaseInfo(caseData) {
   // اطلاعات اعلام خسارت (اگر اعلام شده باشد)
   if (caseData.claim) {
     document.getElementById('plate').textContent = caseData.claim.plate;
+    document.getElementById('car').textContent = caseData.claim.car;
+    document.getElementById('carKind').textContent =
+      [caseData.claim.carType, caseData.claim.carColor].filter(Boolean).join('، ') || '—';
     document.getElementById('accidentDate').textContent = caseData.claim.accidentDate;
 
     const story = document.getElementById('claimStory');

@@ -12,7 +12,7 @@
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css?v=9" />
   <script src="api.js?v=12" defer></script>
-  <script src="register.js?v=12" defer></script>
+  <script src="register.js?v=13" defer></script>
 </head>
 
 <body>
@@ -91,6 +91,18 @@
               <path d="M10 5.5h4M11 18.2h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
             </svg>
             <input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="مثلاً 09123456789" class="ltr-input" pattern="09[0-9]{9}" required />
+          </div>
+        </div>
+
+        <!-- شماره بیمه‌نامه بدنه: فقط برای بیمه‌گذار -->
+        <div class="field" id="policyField">
+          <div class="field-head"><label for="policyNumber">شماره بیمه‌نامه بدنه خودرو</label></div>
+          <div class="input-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <input id="policyNumber" name="policyNumber" type="text" class="ltr-input" autocomplete="off" maxlength="25" placeholder="همان شماره روی بیمه‌نامه" />
           </div>
         </div>
 

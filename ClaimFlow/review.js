@@ -42,11 +42,12 @@ function showCase(caseData) {
   document.getElementById('tracking').textContent = caseData.tracking;
   document.getElementById('owner').textContent = caseData.owner.name;
   document.getElementById('mobile').textContent = caseData.owner.mobile;
+  document.getElementById('policyNumber').textContent = caseData.owner.policyNumber;
   document.getElementById('sent').textContent = toPersianDate(caseData.lastUpload);
 
   // اطلاعات حادثه (از فرم اعلام خسارت بیمه‌گذار)
   if (caseData.claim) {
-    document.getElementById('car').textContent = caseData.claim.car;
+    document.getElementById('car').textContent = caseData.claim.carText;   // نام، نوع و رنگ خودرو
     document.getElementById('plate').textContent = caseData.claim.plate;
     document.getElementById('accidentDate').textContent = caseData.claim.accidentDate;
     document.getElementById('place').textContent = caseData.claim.place;

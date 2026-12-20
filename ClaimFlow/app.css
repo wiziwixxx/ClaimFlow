@@ -1583,6 +1583,23 @@ td.reason { max-width: 280px; }
 .claim-story { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--card-2); color: var(--ink); font-size: 14px; }
 .claim-story b { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
 .case-info.five { grid-template-columns: repeat(5, 1fr); }
+.case-info.three { grid-template-columns: repeat(3, 1fr); }
+
+/* پیشخوان بیمه‌گذار: اعلان‌ها و مشخصات من کنار هم */
+.dash-two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; margin-bottom: 20px; }
+.dash-two > .card { margin: 0; }
+.notice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.notice { position: relative; padding: 10px 14px 10px 14px; padding-inline-start: 18px; border-radius: 12px; background: var(--card-2); }
+.notice::before { content: ""; position: absolute; inset-inline-start: 7px; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: var(--cyan); }
+.notice.ok::before { background: var(--success); }
+.notice.no::before { background: var(--danger); }
+.notice p { margin: 0; font-size: 14px; line-height: 1.9; }
+.notice time { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.notice-empty { color: var(--muted); font-size: 14px; }
+.profile-note { margin: 12px 0 0; color: var(--muted); font-size: 12.5px; }
+[data-theme="light"] .notice { background: #f3f7fc; }
+@media (max-width: 900px) { .dash-two { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .case-info.three { grid-template-columns: 1fr 1fr; } }
 .card-head .link-btn { font-size: 13px; }
 .steps-action { margin-top: 18px; display: flex; justify-content: center; }
 @media (max-width: 760px) {
@@ -1599,9 +1616,14 @@ td.reason { max-width: 280px; }
 /* فرم اعلام خسارت: محل حادثه تمام عرض */
 .claim-grid > :nth-child(3) { grid-column: 1 / -1; }
 
+/* فرم اعلام خسارت: نام، نوع و رنگ خودرو در یک ردیف */
+.car-pair { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .car-pair { grid-template-columns: 1fr 1fr; } .car-pair > :first-child { grid-column: 1 / -1; } }
+
 /* انتخاب تاریخ: روز، ماه، سال */
 .date-pick { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
 .date-pick select,
+.field select.pick,
 .plate select {
   width: 100%;
   padding: 11px 12px;
@@ -1613,7 +1635,9 @@ td.reason { max-width: 280px; }
   cursor: pointer;
 }
 .date-pick select:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(22, 119, 255, .18); }
-[data-theme="light"] .date-pick select { background: #fff; border-color: #cfdcec; color: #0f2540; }
+[data-theme="light"] .date-pick select,
+[data-theme="light"] .field select.pick { background: #fff; border-color: #cfdcec; color: #0f2540; }
+.field select.pick:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(22, 119, 255, .18); }
 
 /* پلاک به شکل پلاک واقعی: سفید با قاب مشکی، نوار آبی سمت چپ */
 .plate {

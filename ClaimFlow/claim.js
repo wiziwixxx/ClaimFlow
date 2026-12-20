@@ -2,7 +2,7 @@
 // فایل claim.js — صفحه اعلام خسارت (claim.html)
 // ---------------------------------------------------------------------
 // کار این فایل ساده است:
-//   ۱) فهرست‌های کشویی (روز، ماه، سال، حرف پلاک) را با گزینه‌هایی که سرور می‌دهد پر می‌کند
+//   ۱) فهرست‌های کشویی (روز، ماه، سال، حرف پلاک، نوع و رنگ خودرو) را با گزینه‌هایی که سرور می‌دهد پر می‌کند
 //   ۲) اگر قبلاً خسارت اعلام شده، اطلاعاتش را در فرم می‌گذارد (برای اصلاح)
 //   ۳) با زدن دکمه، فرم را برای سرور می‌فرستد و اگر خطا بود، پیام سرور را نشان می‌دهد
 // همه چک‌ها (پلاک، تاریخ، طول متن‌ها) در سرور (app.py) انجام می‌شود.
@@ -74,9 +74,20 @@ async function loadClaimPage() {
   }));
   fillSelect(field('plateLetter'), letters, '');
 
+  // نوع و رنگ خودرو
+  const choose = [{ value: '', text: 'انتخاب کنید' }];
+  fillSelect(field('carType'), choose.concat(options.carTypes.map(function (type) {
+    return { value: type, text: type };
+  })), '');
+  fillSelect(field('carColor'), choose.concat(options.carColors.map(function (color) {
+    return { value: color, text: color };
+  })), '');
+
   // خسارت قبلاً اعلام شده: فرم را پر می‌کنیم تا کاربر اصلاحش کند
   if (caseData.claim) {
     field('car').value = caseData.claim.car;
+    field('carType').value = caseData.claim.carType || '';
+    field('carColor').value = caseData.claim.carColor || '';
     field('place').value = caseData.claim.place;
     field('story').value = caseData.claim.story;
     const plate = caseData.claim.plateParts;
@@ -113,6 +124,8 @@ claimForm.addEventListener('submit', async function (event) {
 
   const data = {
     car: field('car').value,
+    carType: field('carType').value,
+    carColor: field('carColor').value,
     place: field('place').value,
     story: field('story').value,
     accidentYear: field('accidentYear').value,

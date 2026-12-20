@@ -18,7 +18,7 @@
 #   POST /api/login                          ورود
 #   POST /api/logout                         خروج
 #   GET  /api/me                             «چه کسی وارد شده؟»
-#   GET  /api/my-case                        پرونده بیمه‌گذار (با مرحله، پیام‌ها و دکمه‌ای که باید دیده شود)
+#   GET  /api/my-case                        پرونده بیمه‌گذار (با مرحله، دکمه اصلی، مشخصات من و اعلان‌ها)
 #   GET  /api/claim-form                     فهرست‌های فرم اعلام خسارت (حروف پلاک، ماه‌ها، سال‌ها، تاریخ امروز)
 #   POST /api/my-case/claim                  اعلام خسارت (خودرو، پلاک، تاریخ و محل حادثه، شرح)
 #   POST /api/my-case/documents/<نوع مدرک>     بارگذاری یک مدرک (پیش‌نویس)
@@ -178,6 +178,14 @@ def create_tables():
         # قبلاً همه پرونده‌ها خودبه‌خود «پژو ۲۰۶» می‌گرفتند؛ آن مقدار ساختگی پاک شود
         db.execute("UPDATE cases SET car = '' WHERE declared_at IS NULL AND car = 'پژو ۲۰۶'")
 
+        # شماره بیمه‌نامه بدنه (در ثبت‌نام بیمه‌گذار گرفته می‌شود) و نوع و رنگ خودرو (در اعلام خسارت)
+        if 'policy_number' not in columns:
+            db.execute('ALTER TABLE users ADD COLUMN policy_number TEXT')
+        case_columns = [row['name'] for row in db.execute('PRAGMA table_info(cases)')]
+        for column in ('car_type TEXT', 'car_color TEXT'):
+            if column.split()[0] not in case_columns:
+                db.execute('ALTER TABLE cases ADD COLUMN ' + column)
+
         # دو حساب نمونه برای نمایش در جلسه (اگر قبلاً ساخته نشده باشند)
         if find_user_by_mobile(db, '09120000001') is None:
             create_user(db, 'آقای نمونه', '1234567890', '09120000001', 'insured', '123456')
@@ -194,6 +202,10 @@ def create_tables():
                       accident_story = 'در ترافیک، خودروی پشتی ترمز نکرد و به سپر عقب خودروی من برخورد کرد.',
                       declared_at = created_at
                       WHERE declared_at IS NULL AND user_id = (SELECT id FROM users WHERE mobile = '09120000001')""")
+        # حساب نمونه: شماره بیمه‌نامه، نوع و رنگ خودرو (اگر هنوز خالی است)
+        db.execute("UPDATE users SET policy_number = '1405-12-345678' WHERE mobile = '09120000001' AND policy_number IS NULL")
+        db.execute("""UPDATE cases SET car_type = 'سواری', car_color = 'سفید'
+                      WHERE car_type IS NULL AND user_id = (SELECT id FROM users WHERE mobile = '09120000001')""")
 
         # پرونده‌هایی که وقتی شش مدرک داشتیم ساخته شده‌اند، دو مدرک تازه (کروکی و گزارش پلیس) را هم بگیرند
         for document_type in DOCUMENT_TYPES:
@@ -228,15 +240,16 @@ def is_password_correct(password, saved_hash):
     return hmac.compare_digest(digest.hex(), digest_hex)
 
 
-def create_user(db, name, national_id, mobile, role, password):
+def create_user(db, name, national_id, mobile, role, password, policy_number=None):
     """
     کاربر جدید می‌سازد. اگر بیمه‌گذار باشد، برایش یک پرونده با هشت مدرک خالی هم می‌سازد.
     شماره (id) کاربر جدید را برمی‌گرداند.
     """
     now = int(time.time())
     cursor = db.execute(
-        'INSERT INTO users (name, national_id, mobile, role, pw_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        (name, national_id, mobile, role, make_password_hash(password), now))
+        'INSERT INTO users (name, national_id, mobile, role, pw_hash, created_at, policy_number) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?)',
+        (name, national_id, mobile, role, make_password_hash(password), now, policy_number))
     user_id = cursor.lastrowid
 
     if role == 'insured':
@@ -329,6 +342,95 @@ PLATE_LETTERS = ['الف', 'ب', 'پ', 'ت', 'ث', 'ج', 'د', 'ز', 'س', 'ش',
 MONTH_NAMES = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
                'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
 
+# گزینه‌های فرم اعلام خسارت برای نوع و رنگ خودرو
+CAR_TYPES = ['سواری', 'شاسی‌بلند', 'وانت', 'ون']
+CAR_COLORS = ['سفید', 'مشکی', 'نقره‌ای', 'خاکستری', 'نوک‌مدادی', 'آبی', 'سرمه‌ای',
+              'قرمز', 'زرشکی', 'سبز', 'قهوه‌ای', 'بژ', 'زرد', 'نارنجی']
+
+# این سامانه فقط برای بیمه بدنه است (تصمیم تیم در ۲۵ آذر)
+INSURANCE_TYPE = 'بیمه بدنه خودرو'
+
+
+def check_policy_number(text):
+    """
+    شماره بیمه‌نامه بدنه را چک می‌کند: ۶ تا ۲۵ نویسه از رقم، حرف انگلیسی، «/» یا «-».
+    خروجی: شماره با رقم انگلیسی و بدون فاصله.
+    """
+    number = to_english_digits(clean_text(text)).replace(' ', '').upper()
+    if not re.fullmatch(r'[0-9A-Z/\-]{6,25}', number) or not re.search(r'\d', number):
+        raise UserError(400, 'شماره بیمه‌نامه بدنه را همان‌طور که روی بیمه‌نامه نوشته شده وارد کنید (۶ تا ۲۵ رقم).')
+    return number
+
+
+def timestamp_to_date(timestamp):
+    """روز ثبت یک زمان به شکل «۲۹ آذر ۱۴۰۵» به وقت تهران."""
+    moment = time.gmtime(timestamp + 3.5 * 3600)
+    year, month, day = gregorian_to_jalali(moment.tm_year, moment.tm_mon, moment.tm_mday)
+    return to_persian_digits('%d %s %d' % (day, MONTH_NAMES[month - 1], year))
+
+
+def timestamp_to_text(timestamp):
+    """زمان ذخیره‌شده را برای نمایش به شکل «۲۹ آذر، ۲۱:۴۰» به وقت تهران درمی‌آورد."""
+    moment = time.gmtime(timestamp + 3.5 * 3600)
+    year, month, day = gregorian_to_jalali(moment.tm_year, moment.tm_mon, moment.tm_mday)
+    return to_persian_digits('%d %s، %02d:%02d' % (day, MONTH_NAMES[month - 1], moment.tm_hour, moment.tm_min))
+
+
+def make_profile(user):
+    """کارت «مشخصات من» در پیشخوان بیمه‌گذار: اطلاعات شخص، حساب و بیمه‌نامه."""
+    return {
+        'name': user['name'],
+        'nationalId': to_persian_digits(user['national_id'] or '—'),
+        'mobile': to_persian_digits(user['mobile']),
+        'accountStatus': 'فعال',
+        'memberSince': timestamp_to_date(user['created_at']),
+        'policyNumber': to_persian_digits(user['policy_number']) if user['policy_number'] else 'ثبت نشده',
+        'insuranceType': INSURANCE_TYPE,
+    }
+
+
+def make_notifications(user, case_row, documents):
+    """
+    اعلان‌های پیشخوان بیمه‌گذار، از روی زمان‌هایی که در پرونده ثبت شده (جدول جدا لازم نیست).
+    هر اعلان: text (متن)، time (زمان)، timeText (زمان برای نمایش)، kind (رنگ: info، ok، no)
+    تازه‌ترین اعلان اول می‌آید و حداکثر پنج اعلان فرستاده می‌شود.
+    """
+    items = [{'time': user['created_at'], 'kind': 'info',
+              'text': 'حساب شما ساخته شد و پرونده ' + to_persian_digits(case_row['tracking']) + ' برایتان باز شد.'}]
+
+    if case_row['declared_at']:
+        items.append({'time': case_row['declared_at'], 'kind': 'info',
+                      'text': 'خسارت شما ثبت شد. حالا مدارک را بارگذاری کنید.'})
+
+    sent_times = [doc['uploaded_at'] for doc in documents if doc['uploaded_at'] and not doc['draft']]
+    if sent_times:
+        items.append({'time': max(sent_times), 'kind': 'info',
+                      'text': 'مدارک شما برای بررسی مدیر فرستاده شد.'})
+
+    # هر بار که مدیر بررسی را ثبت می‌کند، همه مدارک آن نوبت یک زمان دارند؛ برای هر نوبت یک اعلان
+    review_times = sorted(set(doc['reviewed_at'] for doc in documents if doc['reviewed_at']))
+    for review_time in review_times:
+        reviewed = [doc for doc in documents if doc['reviewed_at'] == review_time]
+        rejected = [DOCUMENT_TYPES[doc['type']] for doc in reviewed if doc['status'] == 'no']
+        if rejected:
+            items.append({'time': review_time, 'kind': 'no',
+                          'text': 'مدیر ' + to_persian_digits(len(rejected)) + ' مدرک را رد کرد: ' +
+                                  '، '.join(rejected) + '. دلیل هر کدام در جدول مدارک آمده است.'})
+        elif all(doc['status'] == 'ok' for doc in documents):
+            items.append({'time': review_time, 'kind': 'ok',
+                          'text': 'همه مدارک شما تأیید شد. پرونده برای پرداخت خسارت آماده است.'})
+        else:
+            items.append({'time': review_time, 'kind': 'ok',
+                          'text': 'مدیر ' + to_persian_digits(len(reviewed)) + ' مدرک شما را تأیید کرد.'})
+
+    # تازه‌ترین اول؛ اگر دو اعلان یک زمان دارند، آنکه بعداً اضافه شده (یعنی قدم بعدی) بالاتر می‌آید
+    numbered = list(enumerate(items))                                  # (ترتیب اضافه شدن، اعلان)
+    numbered.sort(key=lambda pair: (pair[1]['time'], pair[0]), reverse=True)
+    items = [item for order, item in numbered]
+    for item in items:
+        item['timeText'] = timestamp_to_text(item['time'])
+    return items[:5]
+
 
 def gregorian_to_jalali(g_year, g_month, g_day):
     """تاریخ میلادی را به شمسی تبدیل می‌کند (روش استاندارد). خروجی: (سال، ماه، روز)"""
@@ -361,10 +463,13 @@ def claim_form_options():
       months       : نام ماه‌ها با شماره‌شان
       years        : سال امسال و پارسال (حادثه نباید بیشتر از یک سال پیش باشد)
       today        : امروز، برای اینکه فرم از اول روی امروز باشد
+      carTypes، carColors : گزینه‌های نوع و رنگ خودرو
     """
     year, month, day = today_jalali()
     return {
         'plateLetters': PLATE_LETTERS,
+        'carTypes': CAR_TYPES,
+        'carColors': CAR_COLORS,
         'months': [{'value': i + 1, 'name': MONTH_NAMES[i]} for i in range(12)],
         'years': [year, year - 1],
         'days': list(range(1, 32)),
@@ -556,6 +661,10 @@ def case_to_dict(db, case_row, include_owner=False):
         # اطلاعات اعلام خسارت (اگر هنوز اعلام نشده، None)
         'claim': {
             'car': case_row['car'],
+            'carType': case_row['car_type'],
+            'carColor': case_row['car_color'],
+            # برای نمایش در یک خط: «پژو ۲۰۶ تیپ ۵، سواری، سفید»
+            'carText': '، '.join(part for part in (case_row['car'], case_row['car_type'], case_row['car_color']) if part),
             'plate': case_row['plate'],
             'plateParts': split_plate(case_row['plate']),         # برای پر کردن دوباره فرم
             'accidentDate': case_row['accident_date'],
@@ -574,8 +683,10 @@ def case_to_dict(db, case_row, include_owner=False):
 
     # مدیر باید بداند پرونده مال کیست
     if include_owner:
-        owner = db.execute('SELECT name, mobile FROM users WHERE id = ?', (case_row['user_id'],)).fetchone()
-        result['owner'] = {'name': owner['name'], 'mobile': owner['mobile']}
+        owner = db.execute('SELECT name, mobile, policy_number FROM users WHERE id = ?',
+                           (case_row['user_id'],)).fetchone()
+        result['owner'] = {'name': owner['name'], 'mobile': owner['mobile'],
+                           'policyNumber': owner['policy_number'] or 'ثبت نشده'}
 
     return result
 
@@ -783,6 +894,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         password = str(data.get('password', ''))
         role = data.get('role')
         manager_code = str(data.get('managerCode', '')).strip()
+        policy_number = None
 
         # چک اطلاعات (سایت هم چک می‌کند، ولی سرور نباید به سایت اعتماد کند)
         if len(name) < 3 or len(name) > 60:
@@ -797,13 +909,16 @@ class RequestHandler(BaseHTTPRequestHandler):
             raise UserError(400, 'نقش را انتخاب کنید.')
         if role == 'manager' and not hmac.compare_digest(manager_code, MANAGER_CODE):
             raise UserError(403, 'کد مدیر درست نیست. این کد را از مسئول سامانه بگیرید.')
+        if role == 'insured':
+            # بیمه‌گذار باید شماره بیمه‌نامه بدنه خودرو را بدهد
+            policy_number = check_policy_number(data.get('policyNumber'))
 
         with database_lock, open_database() as db:
             if find_user_by_national_id(db, national_id) is not None:
                 raise UserError(409, 'با این کد ملی قبلاً ثبت‌نام شده است. از صفحه ورود وارد شوید.')
             if find_user_by_mobile(db, mobile) is not None:
                 raise UserError(409, 'با این شماره قبلاً ثبت‌نام شده است. از صفحه ورود وارد شوید.')
-            user_id = create_user(db, name, national_id, mobile, role, password)
+            user_id = create_user(db, name, national_id, mobile, role, password, policy_number)
             user = db.execute('SELECT * FROM users WHERE id = ?', (user_id,)).fetchone()
             cookie = self.start_login(db, user_id)   # بعد از ثبت‌نام، کاربر خودکار وارد می‌شود
 
@@ -855,7 +970,11 @@ class RequestHandler(BaseHTTPRequestHandler):
         with open_database() as db:
             user = self.get_logged_in_user(db, 'insured')
             case_row = db.execute('SELECT * FROM cases WHERE user_id = ?', (user['id'],)).fetchone()
-            self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row)})
+            documents = db.execute('SELECT * FROM documents WHERE case_id = ? ORDER BY id',
+                                   (case_row['id'],)).fetchall()
+            self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row),
+                                 'profile': make_profile(user),                                   # مشخصات من
+                                 'notifications': make_notifications(user, case_row, documents)})  # اعلان‌ها
 
     def read_uploaded_files(self):
         """
@@ -950,7 +1069,7 @@ class RequestHandler(BaseHTTPRequestHandler):
     def save_claim(self):
         """
         فرم «اعلام خسارت» را ذخیره می‌کند. همه چک‌ها اینجاست، نه در صفحه:
-        خودرو، پلاک، تاریخ حادثه، محل حادثه و شرح کوتاه.
+        خودرو (نام، نوع و رنگ)، پلاک، تاریخ حادثه، محل حادثه و شرح کوتاه.
         تا وقتی مدرکی برای بررسی فرستاده نشده، دوباره فرستادن فرم یعنی اصلاح اطلاعات.
         """
         data = self.read_json()
@@ -958,8 +1077,15 @@ class RequestHandler(BaseHTTPRequestHandler):
         place = clean_text(data.get('place'))
         story = clean_text(data.get('story'))
 
+        car_type = clean_text(data.get('carType'))
+        car_color = clean_text(data.get('carColor'))
+
         if not 2 <= len(car) <= 40:
             raise UserError(400, 'نام و مدل خودرو را بنویسید (مثلاً پژو ۲۰۶ تیپ ۵).')
+        if car_type not in CAR_TYPES:
+            raise UserError(400, 'نوع خودرو را از فهرست انتخاب کنید.')
+        if car_color not in CAR_COLORS:
+            raise UserError(400, 'رنگ خودرو را از فهرست انتخاب کنید.')
         # پلاک: یا چهار بخش جدا (فرم سایت)، یا یک خط متن
         if 'plateFirst' in data:
             plate = check_plate_parts(data.get('plateFirst'), data.get('plateLetter'),
@@ -986,9 +1112,9 @@ class RequestHandler(BaseHTTPRequestHandler):
                 raise UserError(400, 'مدارک این پرونده برای بررسی فرستاده شده و اطلاعات خسارت دیگر قابل تغییر نیست.')
 
             declared_at = case_row['declared_at'] or int(time.time())
-            db.execute('UPDATE cases SET car = ?, plate = ?, accident_date = ?, accident_place = ?, '
-                       'accident_story = ?, declared_at = ? WHERE id = ?',
-                       (car, plate, accident_date, place, story, declared_at, case_row['id']))
+            db.execute('UPDATE cases SET car = ?, car_type = ?, car_color = ?, plate = ?, accident_date = ?, '
+                       'accident_place = ?, accident_story = ?, declared_at = ? WHERE id = ?',
+                       (car, car_type, car_color, plate, accident_date, place, story, declared_at, case_row['id']))
             case_row = db.execute('SELECT * FROM cases WHERE id = ?', (case_row['id'],)).fetchone()
             self.send_json(200, {'ok': True, 'case': case_to_dict(db, case_row)})
 
