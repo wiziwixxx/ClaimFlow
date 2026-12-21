@@ -1596,6 +1596,7 @@ td.reason { max-width: 280px; }
 .notice p { margin: 0; font-size: 14px; line-height: 1.9; }
 .notice time { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
 .notice-empty { color: var(--muted); font-size: 14px; }
+.victim-card { margin-bottom: 18px; }
 .profile-note { margin: 12px 0 0; color: var(--muted); font-size: 12.5px; }
 [data-theme="light"] .notice { background: #f3f7fc; }
 @media (max-width: 900px) { .dash-two { grid-template-columns: 1fr; } }

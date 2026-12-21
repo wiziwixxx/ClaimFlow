@@ -38,9 +38,12 @@ async function loadClaimPage() {
 
   // پرونده کاربر و گزینه‌های فرم، هر دو از سرور
   let caseData;
+  let profile;
   let options;
   try {
-    caseData = (await sendToServer('/api/my-case')).case;
+    const answer = await sendToServer('/api/my-case');
+    caseData = answer.case;
+    profile = answer.profile;
     options = (await sendToServer('/api/claim-form')).options;
   } catch (error) {
     showPageError(error.message);
@@ -54,6 +57,11 @@ async function loadClaimPage() {
     window.location.href = 'insured-home.html';
     return;
   }
+
+  // اطلاعات زیان‌دیده (خود بیمه‌گذار) از حساب کاربری
+  field('victimName').textContent = profile.name;
+  field('victimNationalId').textContent = profile.nationalId;
+  field('victimMobile').textContent = profile.mobile;
 
   // تاریخ: اگر قبلاً ثبت شده همان، وگرنه امروز
   const date = caseData.claim ? caseData.claim.dateParts : options.today;

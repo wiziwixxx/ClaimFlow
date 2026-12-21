@@ -10,8 +10,8 @@
   <link rel="preload" href="assets/fonts/vazirmatn-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script src="api.js?v=12" defer></script>
   <script src="common.js?v=12" defer></script>
-  <link rel="stylesheet" href="app.css?v=18" />
-  <script src="claim.js?v=3" defer></script>
+  <link rel="stylesheet" href="app.css?v=19" />
+  <script src="claim.js?v=4" defer></script>
 </head>
 
 <body data-role="insured">
@@ -37,6 +37,17 @@
 
     <h1 class="page-title">اعلام خسارت</h1>
     <p class="page-sub" id="claimSub">اطلاعات حادثه را وارد کنید. بعد از ثبت، بارگذاری مدارک باز می‌شود.</p>
+
+    <!-- اطلاعات زیان‌دیده: در بیمه بدنه زیان‌دیده خود بیمه‌گذار است، پس سرور این‌ها را از حسابش می‌دهد -->
+    <section class="card victim-card">
+      <div class="card-head"><h2>اطلاعات زیان‌دیده</h2></div>
+      <div class="case-info three">
+        <div><span>نام و نام خانوادگی</span><b id="victimName">…</b></div>
+        <div><span>کد ملی</span><b class="ltr" id="victimNationalId">…</b></div>
+        <div><span>شماره موبایل</span><b class="ltr" id="victimMobile">…</b></div>
+      </div>
+      <p class="profile-note">در بیمه بدنه، زیان‌دیده خود بیمه‌گذار است. این اطلاعات از حساب شما آمده و لازم نیست دوباره وارد کنید.</p>
+    </section>
 
     <!--
       فرم ساده است: همه چک‌ها (پلاک، تاریخ، طول متن‌ها) در سرور انجام می‌شود
